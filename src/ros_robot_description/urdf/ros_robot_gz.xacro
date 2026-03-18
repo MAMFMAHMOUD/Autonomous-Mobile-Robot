@@ -1,12 +1,14 @@
 <?xml version="1.0"?>
 <!--
     ros_robot_gz.xacro
-    Gazebo plugins for the NEW Gazebo (Harmonic/Ionic) used with ROS2 Jazzy.
-    Replaces ros_robot_gazebo.xacro which targets classic Gazebo (gazebo_ros).
+    Gazebo Sim (Harmonic+) plugins — ROS 2 Jazzy / Iron.
+    Use with: gazebo_version:=new
 -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="ros_robot">
 
-    <!-- Planar move (mecanum / omni drive) -->
+    <!-- ═══════════════════════════════════════════════
+         DRIVE — Planar move (handles mecanum / omni)
+    ════════════════════════════════════════════════ -->
     <gazebo>
         <plugin filename="gz-sim-planar-move-system"
             name="gz::sim::systems::PlanarMove">
@@ -15,7 +17,9 @@
         </plugin>
     </gazebo>
 
-    <!-- Odometry publisher -->
+    <!-- ═══════════════════════════════════════════════
+         ODOMETRY
+    ════════════════════════════════════════════════ -->
     <gazebo>
         <plugin filename="gz-sim-odometry-publisher-system"
             name="gz::sim::systems::OdometryPublisher">
@@ -26,7 +30,11 @@
         </plugin>
     </gazebo>
 
-    <!-- Lidar -->
+    <!-- ═══════════════════════════════════════════════
+         LIDAR — gpu_lidar
+         Requires gz-sim-sensors-system loaded
+         at the world level (see launch file).
+    ════════════════════════════════════════════════ -->
     <gazebo reference="lidar_scan_1">
         <sensor name="laser" type="gpu_lidar">
             <pose>0 0 0 0 0 0</pose>
@@ -51,5 +59,58 @@
             </lidar>
         </sensor>
     </gazebo>
+
+    <!-- IMU -->
+    <gazebo reference="imu_link">
+        <sensor name="imu" type="imu">
+            <always_on>true</always_on>
+            <update_rate>100</update_rate>
+            <gz_frame_id>imu_link</gz_frame_id>
+            <topic>imu</topic>
+            <imu>
+                <angular_velocity>
+                    <x>
+                        <noise type="gaussian">
+                            <mean>0.0</mean>
+                            <stddev>2e-4</stddev>
+                        </noise>
+                    </x>
+                    <y>
+                        <noise type="gaussian">
+                            <mean>0.0</mean>
+                            <stddev>2e-4</stddev>
+                        </noise>
+                    </y>
+                    <z>
+                        <noise type="gaussian">
+                            <mean>0.0</mean>
+                            <stddev>2e-4</stddev>
+                        </noise>
+                    </z>
+                </angular_velocity>
+                <linear_acceleration>
+                    <x>
+                        <noise type="gaussian">
+                            <mean>0.0</mean>
+                            <stddev>1.7e-2</stddev>
+                        </noise>
+                    </x>
+                    <y>
+                        <noise type="gaussian">
+                            <mean>0.0</mean>
+                            <stddev>1.7e-2</stddev>
+                        </noise>
+                    </y>
+                    <z>
+                        <noise type="gaussian">
+                            <mean>0.0</mean>
+                            <stddev>1.7e-2</stddev>
+                        </noise>
+                    </z>
+                </linear_acceleration>
+            </imu>
+        </sensor>
+    </gazebo>
+
 
 </robot>
