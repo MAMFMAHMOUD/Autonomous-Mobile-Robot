@@ -1,9 +1,20 @@
 <?xml version="1.0"?>
 <robot name="ros_robot" xmlns:xacro="http://www.ros.org/wiki/xacro">
 
-  <xacro:include filename="materials.xacro" />
-  <xacro:include filename="$(find ros_robot_description)/urdf/ros_robot_gazebo.xacro" />
-  <xacro:include filename="$(find ros_robot_description)/urdf/ros_robot_ros2_control.xacro" />
+    <xacro:include filename="materials.xacro" />
+
+    <!-- gazebo_version arg: pass 'classic' for Humble/Noetic, 'new' for Jazzy (default) -->
+    <xacro:arg name="gazebo_version" default="new" />
+
+    <xacro:if value="${xacro.arg('gazebo_version') == 'classic'}">
+        <xacro:include filename="$(find ros_robot_description)/urdf/ros_robot_gazebo.xacro" />
+    </xacro:if>
+    <xacro:if value="${xacro.arg('gazebo_version') == 'new'}">
+        <xacro:include filename="$(find ros_robot_description)/urdf/ros_robot_gz.xacro" />
+    </xacro:if>
+
+    <!-- <xacro:include filename="$(find ros_robot_description)/urdf/ros_robot_ros2_control.xacro"
+    /> -->
 
 
     <!-- Useful XACRO Variables (Properties) -->

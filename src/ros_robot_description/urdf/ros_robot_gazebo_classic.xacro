@@ -1,0 +1,55 @@
+<?xml version="1.0"?>
+<!--
+    ros_robot_gazebo_classic.xacro
+    Gazebo Classic (Gazebo 11) plugins — ROS 2 Foxy / ROS 1 Noetic.
+    Use with: gazebo_version:=classic
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="ros_robot">
+
+    <!-- ═══════════════════════════════════════════════
+         DRIVE — Planar move (handles mecanum / omni)
+    ════════════════════════════════════════════════ -->
+    <gazebo>
+        <plugin name="object_controller" filename="libgazebo_ros_planar_move.so">
+            <commandTopic>cmd_vel</commandTopic>
+            <odometryTopic>odom</odometryTopic>
+            <odometryFrame>odom</odometryFrame>
+            <odometryRate>20.0</odometryRate>
+            <robotBaseFrame>base_link</robotBaseFrame>
+        </plugin>
+    </gazebo>
+
+    <!-- ═══════════════════════════════════════════════
+         LIDAR — 2D laser scan (ray type)
+    ════════════════════════════════════════════════ -->
+    <gazebo reference="lidar_scan_1">
+        <sensor name="laser" type="ray">
+            <pose>0 0 0 0 0 0</pose>
+            <visualize>true</visualize>
+            <update_rate>10</update_rate>
+            <ray>
+                <scan>
+                    <horizontal>
+                        <samples>360</samples>
+                        <resolution>1</resolution>
+                        <min_angle>-3.14</min_angle>
+                        <max_angle>3.14</max_angle>
+                    </horizontal>
+                </scan>
+                <range>
+                    <min>0.3</min>
+                    <max>12.0</max>
+                    <resolution>0.01</resolution>
+                </range>
+            </ray>
+            <plugin name="laser_controller" filename="libgazebo_ros_ray_sensor.so">
+                <ros>
+                    <remapping>~/out:=scan</remapping>
+                </ros>
+                <output_type>sensor_msgs/LaserScan</output_type>
+                <frame_name>lidar_scan_1</frame_name>
+            </plugin>
+        </sensor>
+    </gazebo>
+
+</robot>
