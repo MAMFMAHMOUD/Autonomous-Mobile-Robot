@@ -104,6 +104,113 @@
             </imu>
         </sensor>
     </gazebo>
+    <!-- ═══════════════════════════════════════════════
+         MECANUM WHEEL FRICTION
+         mu1=1 → HIGH grip along roller axis (roller body doesn't slide sideways)
+         mu2=0 → ZERO friction perp to roller (roller spins freely = wheel rolls)
+         fdir1 expressed in base_footprint = stable in world-aligned robot frame
 
+         X-pattern layout (standard):
+           FL \ RR  → fdir1 = "1 -1 0"
+           FR / RL  → fdir1 = "1  1 0"
+    ════════════════════════════════════════════════ -->
+
+    <!-- Front Left (wheel_1_1) -->
+    <gazebo reference="wheel_1_1">
+        <collision>
+            <surface>
+                <friction>
+                    <ode>
+                        <mu>1.0</mu>
+                        <mu2>0.001</mu2>
+                        <fdir1 gz:expressed_in="base_link">1 -1 0</fdir1>
+                    </ode>
+                </friction>
+                <contact>
+                    <ode>
+                        <kp>100000.0</kp>
+                        <kd>10.0</kd>
+                        <min_depth>0.001</min_depth>
+                        <max_vel>0.1</max_vel>
+                    </ode>
+                </contact>
+            </surface>
+        </collision>
+    </gazebo>
+
+    <!-- Front Right (wheel_2_1) -->
+    <gazebo reference="wheel_2_1">
+        <collision>
+            <surface>
+                <friction>
+                    <ode>
+                        <mu>1.0</mu>
+                        <mu2>0.001</mu2>
+                        <fdir1 gz:expressed_in="base_link">1 1 0</fdir1>
+                    </ode>
+                </friction>
+                <contact>
+                    <ode>
+                        <kp>100000.0</kp>
+                        <kd>10.0</kd>
+                        <min_depth>0.001</min_depth>
+                        <max_vel>0.1</max_vel>
+                    </ode>
+                </contact>
+            </surface>
+        </collision>
+    </gazebo>
+
+    <!-- Rear Left (wheel_3_1) -->
+    <gazebo reference="wheel_3_1">
+        <collision>
+            <surface>
+                <friction>
+                    <ode>
+                        <mu>1.0</mu>
+                        <mu2>0.001</mu2>
+                        <fdir1 gz:expressed_in="base_link">1 1 0</fdir1>
+                    </ode>
+                </friction>
+                <contact>
+                    <ode>
+                        <kp>100000.0</kp>
+                        <kd>10.0</kd>
+                        <min_depth>0.001</min_depth>
+                        <max_vel>0.1</max_vel>
+                    </ode>
+                </contact>
+            </surface>
+        </collision>
+    </gazebo>
+
+    <!-- Rear Right (wheel_4_1) -->
+    <gazebo reference="wheel_4_1">
+        <collision>
+            <surface>
+                <friction>
+                    <ode>
+                        <mu>1.0</mu>
+                        <mu2>0.001</mu2>
+                        <fdir1 gz:expressed_in="base_link">1 -1 0</fdir1>
+                    </ode>
+                </friction>
+                <contact>
+                    <ode>
+                        <kp>10000000.0</kp>
+                        <kd>1.0</kd>
+                        <min_depth>0.001</min_depth>
+                        <max_vel>0.1</max_vel>
+                    </ode>
+                </contact>
+            </surface>
+        </collision>
+    </gazebo>
+
+
+    <gazebo reference="base_link">
+        <mu1>0.0001</mu1>
+        <mu2>0.0001</mu2>
+    </gazebo>
 
 </robot>
