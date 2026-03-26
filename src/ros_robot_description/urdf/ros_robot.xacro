@@ -250,95 +250,112 @@
 
     <link name="wheel_1_1">
         <inertial>
-            <origin xyz="-0.010771552342589003 0.024902196308159097 -0.02116702585460686"
-                rpy="0 0 0" />
+            <origin xyz="0.0 0.024902196308159097 0.0" rpy="0 0 0" />
             <mass value="1.5332542330352579" />
             <inertia ixx="0.001229" iyy="0.001928" izz="0.001229" ixy="0.0" iyz="-0.0" ixz="0.0" />
         </inertial>
         <visual>
-            <origin xyz="-0.120833 -0.135994 -0.000612" rpy="0 0 0" />
+            <origin xyz="-0.110061 -0.135994 0.020555" rpy="0 0 0" />
             <geometry>
                 <mesh filename="package://ros_robot_description/meshes/wheel_1_1.stl"
                     scale="0.001 0.001 0.001" />
             </geometry>
             <material name="black" />
         </visual>
-        <collision>
-            <origin xyz="-0.120833 -0.135994 -0.000612" rpy="0 0 0" />
+        <!-- <collision>
+            <origin xyz="0 0.025 0" rpy="0 0 0" />
             <geometry>
-                <mesh filename="package://ros_robot_description/meshes/wheel_1_1.stl"
-                    scale="0.001 0.001 0.001" />
+                <sphere radius="0.0507" />
+            </geometry>
+        </collision> -->
+        <collision>
+            <origin xyz="0 0.025 0" rpy="1.57 0 0" />
+            <geometry>
+                <cylinder radius="0.0507" length="0.05" />
             </geometry>
         </collision>
     </link>
 
     <link name="wheel_3_1">
         <inertial>
-            <origin xyz="0.012944447617770444 0.02490219630815907 -0.019912025882224564" rpy="0 0 0" />
+            <origin xyz="0.0 0.02490219630815907 0.0" rpy="0 0 0" />
             <mass value="1.5332542330352579" />
             <inertia ixx="0.001229" iyy="0.001928" izz="0.001229" ixy="0.0" iyz="-0.0" ixz="0.0" />
         </inertial>
         <visual>
-            <origin xyz="0.132883 -0.135994 0.000643" rpy="0 0 0" />
+            <origin xyz="0.119939 -0.135994 0.020555" rpy="0 0 0" />
             <geometry>
                 <mesh filename="package://ros_robot_description/meshes/wheel_3_1.stl"
                     scale="0.001 0.001 0.001" />
             </geometry>
             <material name="black" />
         </visual>
-        <collision>
-            <origin xyz="0.132883 -0.135994 0.000643" rpy="0 0 0" />
+        <!-- <collision>
+            <origin xyz="0 0.025 0" rpy="0 0 0" />
             <geometry>
-                <mesh filename="package://ros_robot_description/meshes/wheel_3_1.stl"
-                    scale="0.001 0.001 0.001" />
+                <sphere radius="0.0507" />
+            </geometry>
+        </collision> -->
+        <collision>
+            <origin xyz="0 0.025 0" rpy="1.57 0 0" />
+            <geometry>
+                <cylinder radius="0.0507" length="0.05" />
             </geometry>
         </collision>
     </link>
 
     <link name="wheel_2_1">
         <inertial>
-            <origin xyz="0.0010315027241703245 -0.02509996032148959 -0.023728035166305405"
-                rpy="0 0 0" />
+            <origin xyz="0.0 -0.02509996032148959 0.0" rpy="0 0 0" />
             <mass value="1.5332542330352579" />
             <inertia ixx="0.001229" iyy="0.001928" izz="0.001229" ixy="-0.0" iyz="-0.0" ixz="-0.0" />
         </inertial>
         <visual>
-            <origin xyz="-0.109053 0.154006 -0.003174" rpy="0 0 0" />
+            <origin xyz="-0.110061 0.154006 0.020555" rpy="0 0 0" />
             <geometry>
                 <mesh filename="package://ros_robot_description/meshes/wheel_2_1.stl"
                     scale="0.001 0.001 0.001" />
             </geometry>
             <material name="black" />
         </visual>
-        <collision>
-            <origin xyz="-0.109053 0.154006 -0.003174" rpy="0 0 0" />
+        <!-- <collision>
+            <origin xyz="0 -0.025 0" rpy="0 0 0" />
             <geometry>
-                <mesh filename="package://ros_robot_description/meshes/wheel_2_1.stl"
-                    scale="0.001 0.001 0.001" />
+                <sphere radius="0.0507" />
+            </geometry>
+        </collision> -->
+        <collision>
+            <origin xyz="0 -0.025 0" rpy="1.57 0 0" />
+            <geometry>
+                <cylinder radius="0.0507" length="0.05" />
             </geometry>
         </collision>
     </link>
 
     <link name="wheel_4_1">
         <inertial>
-            <origin xyz="0.0030453349980268524 -0.025099960321489367 -0.02355407848013482"
-                rpy="0 0 0" />
+            <origin xyz="0.0 -0.025099960321489367 0.0" rpy="0 0 0" />
             <mass value="1.5332542330352579" />
             <inertia ixx="0.001229" iyy="0.001928" izz="0.001229" ixy="-0.0" iyz="-0.0" ixz="-0.0" />
         </inertial>
         <visual>
-            <origin xyz="0.122961 0.154006 -0.003002" rpy="0 0 0" />
+            <origin xyz="0.119939 0.154006 0.020555" rpy="0 0 0" />
             <geometry>
                 <mesh filename="package://ros_robot_description/meshes/wheel_4_1.stl"
                     scale="0.001 0.001 0.001" />
             </geometry>
             <material name="black" />
         </visual>
-        <collision>
-            <origin xyz="0.122961 0.154006 -0.003002" rpy="0 0 0" />
+        <!-- <collision>
+            <origin xyz="0 -0.025 0" rpy="0 0 0" />
             <geometry>
-                <mesh filename="package://ros_robot_description/meshes/wheel_4_1.stl"
-                    scale="0.001 0.001 0.001" />
+                <sphere radius="0.0507" />
+            </geometry>
+        </collision> -->
+        <collision>
+            <origin xyz="0 -0.025 0" rpy="1.57 0 0" />
+            <geometry>
+                <cylinder radius="0.0507" length="0.05" />
             </geometry>
         </collision>
     </link>
@@ -456,21 +473,24 @@
         <origin xyz="-0.00775 0.006 0.006423" rpy="0 0 0" />
         <parent link="motor_1_1" />
         <child link="coupling_1_1" />
-        <axis xyz="0.0 -1.0 -0.0" />
+        <axis xyz="0.0 1.0 0.0" />
+        <dynamics damping="0.5" friction="0.1" />
     </joint>
 
     <joint name="revolute_6" type="continuous">
         <origin xyz="-0.00775 0.006 0.006423" rpy="0 0 0" />
         <parent link="motor_3_1" />
         <child link="coupling_3_1" />
-        <axis xyz="0.0 -1.0 -0.0" />
+        <axis xyz="0.0 1.0 0.0" />
+        <dynamics damping="0.5" friction="0.1" />
     </joint>
 
     <joint name="revolute_7" type="continuous">
         <origin xyz="-0.00775 -0.006 0.006423" rpy="0 0 0" />
         <parent link="motor_2_1" />
         <child link="coupling_2_1" />
-        <axis xyz="-0.0 1.0 0.0" />
+        <axis xyz="0.0 1.0 0.0" />
+        <dynamics damping="0.5" friction="0.1" />
     </joint>
 
     <joint name="revolute_8" type="continuous">
@@ -478,29 +498,30 @@
         <parent link="motor_4_1" />
         <child link="coupling_4_1" />
         <axis xyz="0.0 1.0 0.0" />
+        <dynamics damping="0.5" friction="0.1" />
     </joint>
 
     <!-- Joints: Coupling -> Wheels -->
     <joint name="rigid_9" type="fixed">
-        <origin xyz="0.010772 0.017 0.021167" rpy="0 0 0" />
+        <origin xyz="0.0 0.017 0.0" rpy="0 0 0" />
         <parent link="coupling_1_1" />
         <child link="wheel_1_1" />
     </joint>
 
     <joint name="rigid_10" type="fixed">
-        <origin xyz="-0.012944 0.017 0.019912" rpy="0 0 0" />
+        <origin xyz="0.0 0.017 0.0" rpy="0 0 0" />
         <parent link="coupling_3_1" />
         <child link="wheel_3_1" />
     </joint>
 
     <joint name="rigid_11" type="fixed">
-        <origin xyz="-0.001008 -0.017 0.023729" rpy="0 0 0" />
+        <origin xyz="0.0 -0.017 0.0" rpy="0 0 0" />
         <parent link="coupling_2_1" />
         <child link="wheel_2_1" />
     </joint>
 
     <joint name="rigid_12" type="fixed">
-        <origin xyz="-0.003022 -0.017 0.023557" rpy="0 0 0" />
+        <origin xyz="0.0 -0.017 0.0" rpy="0 0 0" />
         <parent link="coupling_4_1" />
         <child link="wheel_4_1" />
     </joint>
