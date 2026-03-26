@@ -32,7 +32,11 @@ def generate_launch_description():
         package="robot_state_publisher",
         executable="robot_state_publisher",
         parameters=[
-            {"robot_description": robot_description, "use_sim_time": use_sim_time}
+            {
+                "robot_description": robot_description,
+                # "use_sim_time": use_sim_time,
+                "use_sim_time": False,
+            }
         ],
     )
 
@@ -40,7 +44,10 @@ def generate_launch_description():
         package="joint_state_publisher_gui",
         executable="joint_state_publisher_gui",
         parameters=[
-            {"robot_description": robot_description, "use_sim_time": use_sim_time}
+            {
+                # "use_sim_time": use_sim_time,
+                "use_sim_time": False,
+            }
         ],
     )
 
@@ -53,7 +60,8 @@ def generate_launch_description():
             "-d",
             os.path.join(ros_robot_description_dir, "rviz", "display.rviz"),
         ],
-        parameters=[{"use_sim_time": use_sim_time}],
+        # parameters=[{"use_sim_time": use_sim_time}],
+        parameters=[{"use_sim_time": False}],
     )
 
     return LaunchDescription(
