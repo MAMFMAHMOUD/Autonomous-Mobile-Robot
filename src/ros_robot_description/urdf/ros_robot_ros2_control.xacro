@@ -2,63 +2,49 @@
 
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="arduinobot">
 
-    <xacro:property name="PI" value="3.14159"/>
+    <xacro:property name="PI" value="3.14159" />
 
-    <ros2_control name="RobotSystem" type="system">
+    <ros2_control name="RosRobotSystem" type="system">
         <hardware>
-            <plugin>gazebo_ros2_control/GazeboSystem</plugin>
+            <xacro:if value="$(arg use_sim)">
+                <!-- Gazebo simulation -->
+                <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+            </xacro:if>
+            <xacro:unless value="$(arg use_sim)">
+                <!-- Real hardware: replace with the ESP32 plugin -->
+                <plugin>mock_components/GenericSystem</plugin>
+            </xacro:unless>
         </hardware>
 
-        <joint name="Base Rotate">
-            <command_interface name="position">
-                <param name="min">-${PI/2}</param>
-                <param name="max">${PI/2}</param>
-            </command_interface>
-            <state_interface name="position"/>
+        <!-- Front Left Wheel — revolute_5 (motor_1_1 → coupling_1_1) -->
+        <joint name="revolute_5">
+            <command_interface name="velocity" />
+            <state_interface name="velocity" />
+            <state_interface name="position" />
         </joint>
 
-        <joint name="Shoulder Rotate">
-            <command_interface name="position">
-                <param name="min">-${PI/2}</param>
-                <param name="max">${PI/2}</param>
-            </command_interface>
-            <state_interface name="position"/>
+        <!-- Front Right Wheel — revolute_7 (motor_2_1 → coupling_2_1) -->
+        <joint name="revolute_7">
+            <command_interface name="velocity" />
+            <state_interface name="velocity" />
+            <state_interface name="position" />
         </joint>
 
-        <joint name="Elbow Rotate">
-            <command_interface name="position">
-                <param name="min">-${PI/2}</param>
-                <param name="max">${PI/2}</param>
-            </command_interface>
-            <state_interface name="position"/>
+        <!-- Rear Left Wheel — revolute_6 (motor_3_1 → coupling_3_1) -->
+        <joint name="revolute_6">
+            <command_interface name="velocity" />
+            <state_interface name="velocity" />
+            <state_interface name="position" />
         </joint>
 
-        <joint name="Wrist Rotate">
-            <command_interface name="position">
-                <param name="min">-${PI/2}</param>
-                <param name="max">0.0</param>
-            </command_interface>
-            <state_interface name="position"/>
-        </joint>
-
-        <joint name="Gripper Grab">
-            <command_interface name="position">
-                <param name="min">-${PI/2}</param>
-                <param name="max">0.0</param>
-            </command_interface>
-            <state_interface name="position"/>
-        </joint>
-
-        <joint name="Revolute 44">
-            <param name="mimic">Gripper Grab</param>
-            <param name="multiplier">-1</param>
-            <command_interface name="position">
-                <param name="min">0.0</param>
-                <param name="max">${PI/2}</param>
-            </command_interface>
-            <state_interface name="position"/>
+        <!-- Rear Right Wheel — revolute_8 (motor_4_1 → coupling_4_1) -->
+        <joint name="revolute_8">
+            <command_interface name="velocity" />
+            <state_interface name="velocity" />
+            <state_interface name="position" />
         </joint>
 
     </ros2_control>
+
 
 </robot>
