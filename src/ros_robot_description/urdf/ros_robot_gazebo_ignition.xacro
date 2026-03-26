@@ -7,28 +7,24 @@
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="ros_robot">
 
     <!-- ═══════════════════════════════════════════════
-         DRIVE — Planar move
+         DRIVE & ODOMETRY
     ════════════════════════════════════════════════ -->
-    <gazebo>
-        <plugin filename="ignition-gazebo-planar-move-system"
-                name="ignition::gazebo::systems::PlanarMove">
-            <topic>cmd_vel</topic>
-            <robot_base_frame>base_link</robot_base_frame>
-        </plugin>
-    </gazebo>
+    <!-- The <ros2_control> hardware plugin for Ignition is:
+    <plugin>ign_ros2_control/IgnitionSystem</plugin>
 
-    <!-- ═══════════════════════════════════════════════
-         ODOMETRY
-    ════════════════════════════════════════════════ -->
-    <gazebo>
-        <plugin filename="ignition-gazebo-odometry-publisher-system"
-                name="ignition::gazebo::systems::OdometryPublisher">
-            <odom_topic>odom</odom_topic>
-            <robot_base_frame>base_link</robot_base_frame>
-            <odom_frame>odom</odom_frame>
-            <publish_rate>20.0</publish_rate>
-        </plugin>
-    </gazebo>
+    Install with:
+    sudo apt install ros-humble-ign-ros2-control -->
+    <xacro:if value="$(arg use_sim)">
+        <gazebo>
+            <plugin filename="ign_ros2_control-system"
+                name="ign_ros2_control::IgnitionROS2ControlPlugin">
+                <parameters>$(find robot_controller)/config/robot_controllers.yaml</parameters>
+                <ros>
+                    <remapping>~/robot_description:=/robot_description</remapping>
+                </ros>
+            </plugin>
+        </gazebo>
+    </xacro:if>
 
     <!-- ═══════════════════════════════════════════════
          LIDAR — gpu_lidar (Ignition sensor syntax)

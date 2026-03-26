@@ -7,17 +7,25 @@
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="ros_robot">
 
     <!-- ═══════════════════════════════════════════════
-         DRIVE — Planar move (handles mecanum / omni)
+         DRIVE
     ════════════════════════════════════════════════ -->
-    <gazebo>
-        <plugin name="object_controller" filename="libgazebo_ros_planar_move.so">
-            <commandTopic>cmd_vel</commandTopic>
-            <odometryTopic>odom</odometryTopic>
-            <odometryFrame>odom</odometryFrame>
-            <odometryRate>20.0</odometryRate>
-            <robotBaseFrame>base_link</robotBaseFrame>
-        </plugin>
-    </gazebo>
+    <!-- The <ros2_control> hardware plugin for Classic is:
+    <plugin>gazebo_ros2_control/GazeboSystem</plugin>
+
+    Install with:
+    sudo apt install ros-$ROS_DISTRO-gazebo-ros2-control -->
+    <xacro:if value="$(arg use_sim)">
+        <gazebo>
+            <plugin filename="libgazebo_ros2_control.so"
+                name="gazebo_ros2_control">
+                <parameters>$(find robot_controller)/config/robot_controllers.yaml</parameters>
+                <ros>
+                    <remapping>~/robot_description:=/robot_description</remapping>
+                </ros>
+            </plugin>
+        </gazebo>
+    </xacro:if>
+
 
     <!-- ═══════════════════════════════════════════════
          LIDAR — 2D laser scan (ray type)
@@ -70,14 +78,44 @@
             </plugin>
             <imu>
                 <angular_velocity>
-                    <x><noise type="gaussian"><mean>0.0</mean><stddev>2e-4</stddev></noise></x>
-                    <y><noise type="gaussian"><mean>0.0</mean><stddev>2e-4</stddev></noise></y>
-                    <z><noise type="gaussian"><mean>0.0</mean><stddev>2e-4</stddev></noise></z>
+                    <x>
+                        <noise type="gaussian">
+                            <mean>0.0</mean>
+                            <stddev>2e-4</stddev>
+                        </noise>
+                    </x>
+                    <y>
+                        <noise type="gaussian">
+                            <mean>0.0</mean>
+                            <stddev>2e-4</stddev>
+                        </noise>
+                    </y>
+                    <z>
+                        <noise type="gaussian">
+                            <mean>0.0</mean>
+                            <stddev>2e-4</stddev>
+                        </noise>
+                    </z>
                 </angular_velocity>
                 <linear_acceleration>
-                    <x><noise type="gaussian"><mean>0.0</mean><stddev>1.7e-2</stddev></noise></x>
-                    <y><noise type="gaussian"><mean>0.0</mean><stddev>1.7e-2</stddev></noise></y>
-                    <z><noise type="gaussian"><mean>0.0</mean><stddev>1.7e-2</stddev></noise></z>
+                    <x>
+                        <noise type="gaussian">
+                            <mean>0.0</mean>
+                            <stddev>1.7e-2</stddev>
+                        </noise>
+                    </x>
+                    <y>
+                        <noise type="gaussian">
+                            <mean>0.0</mean>
+                            <stddev>1.7e-2</stddev>
+                        </noise>
+                    </y>
+                    <z>
+                        <noise type="gaussian">
+                            <mean>0.0</mean>
+                            <stddev>1.7e-2</stddev>
+                        </noise>
+                    </z>
                 </linear_acceleration>
             </imu>
         </sensor>
