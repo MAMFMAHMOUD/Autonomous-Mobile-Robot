@@ -24,13 +24,13 @@ def generate_launch_description():
         LaunchDescription: A complete launch description for the robot.
     """
     # Constants for paths to different packages
-    package_name_docking = 'yahboom_rosmaster_docking'
+    # package_name_docking = 'yahboom_rosmaster_docking'
     package_name_gazebo = 'yahboom_rosmaster_gazebo'
     package_name_localization = 'yahboom_rosmaster_localization'
     package_name_navigation = 'yahboom_rosmaster_navigation'
 
     # Launch and config file paths
-    apriltag_launch_file_path = 'launch/apriltag_dock_pose_publisher.launch.py'
+    # apriltag_launch_file_path = 'launch/apriltag_dock_pose_publisher.launch.py'
     gazebo_launch_file_path = 'launch/yahboom_rosmaster.gazebo.launch.py'
     ekf_launch_file_path = 'launch/ekf_gazebo.launch.py'
     ekf_config_file_path = 'config/ekf.yaml'
@@ -39,8 +39,8 @@ def generate_launch_description():
     rviz_config_file_path = 'rviz/nav2_default_view.rviz'
 
     # Set the path to different packages
-    pkg_share_docking = FindPackageShare(
-        package=package_name_docking).find(package_name_docking)
+    # pkg_share_docking = FindPackageShare(
+    #     package=package_name_docking).find(package_name_docking)
     pkg_share_gazebo = FindPackageShare(package=package_name_gazebo).find(package_name_gazebo)
     pkg_share_localization = FindPackageShare(
         package=package_name_localization).find(package_name_localization)
@@ -48,8 +48,8 @@ def generate_launch_description():
         package=package_name_navigation).find(package_name_navigation)
 
     # Set default paths
-    default_apriltag_launch_path = PathJoinSubstitution(
-        [pkg_share_docking, apriltag_launch_file_path])
+    # default_apriltag_launch_path = PathJoinSubstitution(
+    #     [pkg_share_docking, apriltag_launch_file_path])
     default_gazebo_launch_path = PathJoinSubstitution([pkg_share_gazebo, gazebo_launch_file_path])
     default_ekf_launch_path = PathJoinSubstitution([pkg_share_localization, ekf_launch_file_path])
     default_ekf_config_path = PathJoinSubstitution([pkg_share_localization, ekf_config_file_path])
@@ -63,7 +63,7 @@ def generate_launch_description():
     # Launch configuration variables
     # Config and launch files
     autostart = LaunchConfiguration('autostart')
-    camera_namespace = LaunchConfiguration('camera_namespace')
+    # camera_namespace = LaunchConfiguration('camera_namespace')
     enable_odom_tf = LaunchConfiguration('enable_odom_tf')
     ekf_config_file = LaunchConfiguration('ekf_config_file')
     ekf_launch_file = LaunchConfiguration('ekf_launch_file')
@@ -105,10 +105,10 @@ def generate_launch_description():
         default_value='true',
         description='Automatically startup the Nav2 stack')
 
-    declare_camera_namespace_cmd = DeclareLaunchArgument(
-        name='camera_namespace',
-        default_value='cam_1',
-        description='Namespace for the camera')
+    # declare_camera_namespace_cmd = DeclareLaunchArgument(
+    #     name='camera_namespace',
+    #     default_value='cam_1',
+    #     description='Namespace for the camera')
 
     declare_ekf_config_file_cmd = DeclareLaunchArgument(
         name='ekf_config_file',
@@ -251,13 +251,13 @@ def generate_launch_description():
         description='Use simulation (Gazebo) clock if true')
 
     # Specify the actions
-    start_apriltag_dock_cmd = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource([default_apriltag_launch_path]),
-        launch_arguments={
-            'use_sim_time': use_sim_time,
-            'camera_namespace': camera_namespace
-        }.items()
-    )
+    # start_apriltag_dock_cmd = IncludeLaunchDescription(
+    #     PythonLaunchDescriptionSource([default_apriltag_launch_path]),
+    #     launch_arguments={
+    #         'use_sim_time': use_sim_time,
+    #         'camera_namespace': camera_namespace
+    #     }.items()
+    # )
 
     start_assisted_teleop_cmd = Node(
         package='yahboom_rosmaster_navigation',
@@ -339,7 +339,7 @@ def generate_launch_description():
     # Add all launch arguments
     # Config and launch files
     ld.add_action(declare_autostart_cmd)
-    ld.add_action(declare_camera_namespace_cmd)
+    # ld.add_action(declare_camera_namespace_cmd)
     ld.add_action(declare_enable_odom_tf_cmd)
     ld.add_action(declare_ekf_config_file_cmd)
     ld.add_action(declare_ekf_launch_file_cmd)
@@ -377,8 +377,8 @@ def generate_launch_description():
     ld.add_action(declare_use_sim_time_cmd)
 
     # Add any actions
-    ld.add_action(start_apriltag_dock_cmd)
-    ld.add_action(start_assisted_teleop_cmd)
+    # ld.add_action(start_apriltag_dock_cmd)
+    # ld.add_action(start_assisted_teleop_cmd)
     ld.add_action(start_cmd_vel_relay_cmd)
     ld.add_action(start_ekf_cmd)
     ld.add_action(start_gazebo_cmd)
