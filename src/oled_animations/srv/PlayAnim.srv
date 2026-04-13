@@ -1,0 +1,4 @@
+string payload   # e.g. "wifi:3"  or  "seq:wifi:2,done:1"
+---
+bool success
+string message

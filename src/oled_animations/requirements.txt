@@ -1,0 +1,5 @@
+rlottie-python
+luma.oled
+Pillow
+psutil
+pyyaml
