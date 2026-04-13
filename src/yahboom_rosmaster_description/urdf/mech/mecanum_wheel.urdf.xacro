@@ -13,7 +13,7 @@
       <visual>
         <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
         <geometry>
-          <mesh filename="file://$(find yahboom_rosmaster_description)/meshes/rosmaster_x3/visual/${side}_wheel_X3.STL"/>
+          <mesh filename="package://yahboom_rosmaster_description/meshes/rosmaster_x3/visual/${side}_wheel_X3.STL"/>
         </geometry>
         <material name="dark_gray">
           <color rgba="0.2 0.2 0.2 1.0"/>

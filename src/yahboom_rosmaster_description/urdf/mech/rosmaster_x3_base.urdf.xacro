@@ -17,7 +17,7 @@
   <link name="${prefix}base_link">
     <visual>
         <geometry>
-            <mesh filename="file://$(find yahboom_rosmaster_description)/meshes/rosmaster_x3/visual/base_link_X3.STL"/>
+            <mesh filename="package://yahboom_rosmaster_description/meshes/rosmaster_x3/visual/base_link_X3.STL"/>
         </geometry>
         <material name="green">
           <color rgba="0 0.7 0 1"/>

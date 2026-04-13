@@ -7,7 +7,7 @@
     prefix:=''
     camera_name:='cam_1'
     parent:='base_link'
-    mesh_file:='file://$(find yahboom_rosmaster_description)/meshes/intel_realsense/visual/d435.stl'
+    mesh_file:='package://yahboom_rosmaster_description/meshes/intel_realsense/visual/d435.stl'
     xyz_offset:='0.105 0 0.05'
     rpy_offset:='0 -0.50 0'
     mesh_xyz_offset:='0 0 0'
