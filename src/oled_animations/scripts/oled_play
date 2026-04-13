@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""
+oled_play — CLI wrapper for oled_lottie.py
+──────────────────────────────────────────
+Locates the package-local venv via ament_index and re-execs itself
+under the venv Python.  No paths are hardcoded.
+
+Usage (same as oled_lottie directly):
+    oled_play search
+    oled_play spinner-1 --loops 3
+    oled_play --seq "search:2, spinner-1:1.5, check:1"
+    oled_play --list
+"""
+
+import os
+import sys
+
+
+def _find_venv_python() -> str:
+    try:
+        from ament_index_python.packages import get_package_prefix
+    except ImportError:
+        sys.exit(
+            "ament_index_python not found.\n"
+            "Source your ROS 2 workspace first:\n"
+            "  source ~/ros2_ws/install/setup.bash"
+        )
+
+    prefix   = get_package_prefix("oled_animations")
+    venv_py  = os.path.join(prefix, "lib", "oled_animations", "venv", "bin", "python3")
+    cli_main = os.path.join(prefix, "lib", "oled_animations", "oled_animations", "cli.py")
+
+    if not os.path.isfile(venv_py):
+        sys.exit(
+            f"venv not found at {venv_py}\n"
+            "Run:  colcon build --packages-select oled_animations"
+        )
+
+    return venv_py, cli_main
+
+
+def main():
+    # If we're already inside the venv, just run the CLI directly.
+    if os.environ.get("OLED_VENV_ACTIVE") == "1":
+        # Insert package lib dir so we can import oled_lottie
+        from ament_index_python.packages import get_package_prefix
+        lib_dir = os.path.join(get_package_prefix("oled_animations"),
+                               "lib", "oled_animations")
+        if lib_dir not in sys.path:
+            sys.path.insert(0, lib_dir)
+        from oled_animations.cli import main as cli_main
+        cli_main()
+        return
+
+    # Not in venv yet — re-exec under the venv Python.
+    venv_py, _ = _find_venv_python()
+    env = os.environ.copy()
+    env["OLED_VENV_ACTIVE"] = "1"
+    os.execve(venv_py, [venv_py] + sys.argv, env)
+
+
+if __name__ == "__main__":
+    main()
