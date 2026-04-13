@@ -1,0 +1,69 @@
+# eyes_sequence.yaml
+# ──────────────────────────────────────────────────────────────────────────────
+# Idle eye animation sequence for the OLED display.
+# Runs on loop forever while the robot is in EYES mode.
+#
+# The node loads this file at startup from the path set by the
+# `eyes_sequence_file` parameter (default: this file in package share).
+# Edit and rebuild to change the sequence, or point the parameter at a
+# custom file outside the package to avoid rebuilding.
+#
+# ── Available steps ───────────────────────────────────────────────────────────
+#
+#   blink
+#     mouth:      smile | neutral        (default: neutral)
+#     rest_after: seconds after blink    (default: 0.0)
+#
+#   look_right / look_left
+#     hold:       frames to hold gaze    (default: 40  ≈ 1.3 s at 30 fps)
+#     rest_after: seconds after return   (default: 0.3)
+#
+#   happy
+#     rest_after: seconds after          (default: 0.5)
+#
+#   rest
+#     duration:   seconds to hold neutral pose  (default: 0.6)
+#
+#   sleep
+#     duration:   seconds to hold sleep pose    (default: 3.0)
+#
+#   wakeup
+#     rest_after: seconds after          (default: 0.4)
+#
+# ── Notes ─────────────────────────────────────────────────────────────────────
+# • Steps execute in order then loop back to the top.
+# • You can repeat a step multiple times by listing it multiple times.
+# • Unknown step names are silently treated as a 0.6 s rest.
+# ──────────────────────────────────────────────────────────────────────────────
+
+sequence:
+
+  # Long blink with a smile — content, alive
+  - step: blink
+    mouth: smile
+    rest_after: 0.8
+
+  # Rest — settle
+  - step: rest
+    duration: 3
+
+  # Look right, then left — curious glance
+  - step: look_right
+    hold: 40          # ~1.3 s hold at 30 fps
+    rest_after: 0.3
+
+  - step: look_left
+    hold: 40
+    rest_after: 0.3
+
+  # Rest before sleep
+  - step: rest
+    duration: 5
+
+  # Sleep — flat eye slits, 3 seconds
+  - step: sleep
+    duration: 5.0
+
+  # Wake back up
+  - step: wakeup
+    rest_after: 0.4
