@@ -62,3 +62,6 @@ COLCON_IGNORE
 # Frames
 frames*.gv
 frames*.pdf
+
+*.db
+.vscode/
