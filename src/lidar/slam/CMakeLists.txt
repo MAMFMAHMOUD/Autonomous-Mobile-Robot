@@ -23,13 +23,13 @@ if(BUILD_TESTING)
   ament_lint_auto_find_test_dependencies()
 endif()
 
-# تثبيت مجلد الـ Launch
+
 install(DIRECTORY
   launch
   DESTINATION share/${PROJECT_NAME}
 )
 
-# تثبيت مجلد الإعدادات Config
+
 install(DIRECTORY
   config
   DESTINATION share/${PROJECT_NAME}

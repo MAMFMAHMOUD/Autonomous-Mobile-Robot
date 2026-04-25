@@ -6,15 +6,15 @@ from launch.actions import DeclareLaunchArgument
 from launch.substitutions import LaunchConfiguration
 
 def generate_launch_description():
-    # المسارات
+
     slam_pkg_path = get_package_share_directory('slam')
     default_config_path = os.path.join(slam_pkg_path, 'config', 'my_slam_params.yaml')
 
-    # تعريف الـ Arguments
+    
     use_sim_time = LaunchConfiguration("use_sim_time")
     slam_config = LaunchConfiguration("slam_config")
 
-    # تحديد عقد الـ Lifecycle (لإدارة خادم حفظ الخريطة)
+    
     lifecycle_nodes = ["map_saver_server"]
 
     use_sim_time_arg = DeclareLaunchArgument(
@@ -28,7 +28,7 @@ def generate_launch_description():
         description="Full path to slam yaml file to load"
     )
     
-    # عقدة حفظ الخريطة من Nav2
+    
     nav2_map_saver = Node(
         package="nav2_map_server",
         executable="map_saver_server",
@@ -37,12 +37,12 @@ def generate_launch_description():
         parameters=[
             {"save_map_timeout": 5.0},
             {"use_sim_time": use_sim_time},
-            {"free_thresh_default": 0.196}, # تم تصحيح الخطأ هنا من comma إلى colon
+            {"free_thresh_default": 0.196}, 
             {"occupied_thresh_default": 0.65},
         ],
     )
     
-    # عقدة الـ SLAM (تم اختيار async لأنها الأفضل لحالة الحساس الوحيد)
+    
     slam_toolbox = Node(
         package="slam_toolbox",
         executable="async_slam_toolbox_node",
@@ -54,7 +54,7 @@ def generate_launch_description():
         ],
     )
 
-    # مدير دورة حياة العقد (ضروري لكي يعمل الـ map_saver)
+    
     nav2_lifecycle_manager = Node(
         package="nav2_lifecycle_manager",
         executable="lifecycle_manager",
@@ -67,7 +67,7 @@ def generate_launch_description():
         ],
     )
 
-    # التحويلات الثابتة (TF)
+    
     tf_odom_to_base = Node(
         package='tf2_ros',
         executable='static_transform_publisher',
@@ -82,7 +82,7 @@ def generate_launch_description():
         arguments=['0', '0', '0', '0', '0', '0', 'base_link', 'laser']
     )
 
-    # تجميع كل العقد في القائمة النهائية
+    
     return LaunchDescription([
         use_sim_time_arg,
         slam_config_arg,
