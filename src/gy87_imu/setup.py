@@ -3,7 +3,7 @@ import os
 
 from setuptools import find_packages, setup
 
-package_name = 'gy87_imu'
+package_name = "gy87_imu"
 
 setup(
     name=package_name,
