@@ -4,9 +4,17 @@
     <xacro:macro name="yahboom_rosmaster_ros2_control" params="prefix use_gazebo">
         <ros2_control name="RobotSystem" type="system">
             <hardware>
+
                 <xacro:if value="${use_gazebo}">
                     <plugin>gz_ros2_control/GazeboSimSystem</plugin>
                 </xacro:if>
+
+               <xacro:unless value="${use_gazebo}">
+                    <plugin>topic_based_ros2_control/TopicBasedSystem</plugin>
+                    <param name="joint_commands_topic">/wheel_velocity_commands</param>
+                    <param name="joint_states_topic">/wheel_joint_states</param>
+                </xacro:unless>
+                
             </hardware>
 
             <joint name="${prefix}front_left_wheel_joint">
