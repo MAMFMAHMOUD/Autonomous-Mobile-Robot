@@ -7,7 +7,7 @@ def generate_launch_description():
     slam_pkg_path = get_package_share_directory('slam')
     slam_config = os.path.join(slam_pkg_path, 'config', 'my_slam_params1.yaml')
 
-    # نود rf2o - حساب الحركة من الليزر
+   
     rf2o_node = Node(
         package='rf2o_laser_odometry',
         executable='rf2o_laser_odometry_node',
@@ -24,7 +24,7 @@ def generate_launch_description():
         }],
     )
 
-    # نود SLAM Toolbox - رسم الخريطة
+  
     slam_toolbox = Node(
         package="slam_toolbox",
         executable="async_slam_toolbox_node",
@@ -36,7 +36,7 @@ def generate_launch_description():
         ]
     )
 
-    # تحويل ثابت للحساس (Laser) بالنسبة لجسم الروبوت
+  
     tf_base_to_laser = Node(
         package='tf2_ros',
         executable='static_transform_publisher',

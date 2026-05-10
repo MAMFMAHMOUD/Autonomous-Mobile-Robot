@@ -1,7 +1,7 @@
 slam_toolbox:
   ros__parameters:
 
-    # Frames - الربط مع rf2o
+    # Frames - 
     odom_frame: odom
     map_frame: map
     base_frame: base_link
@@ -23,27 +23,27 @@ slam_toolbox:
     transform_timeout: 1.0        
     tf_buffer_duration: 30.0
 
-    # --- Sensor limits (RPLidar A1) - تعديلات الدقة ---
-    max_laser_range: 5.0          # تقليل المدى لـ 5 متر لأن A1 يفقد الدقة في المسافات البعيدة
+    # --- Sensor limits (RPLidar A1) 
+    max_laser_range: 5.0          
     min_laser_range: 0.15
-    resolution: 0.03              # رفع الدقة من 0.05 إلى 0.03 (3 سم لكل خلية) لحدة الجدران
+    resolution: 0.03             
     throttle_scans: 1
 
-    # --- Scan Matching - زيادة الحساسية ---
+    # --- Scan Matching 
     minimum_travel_distance: 0.01 
     minimum_travel_heading: 0.01   
     use_scan_matching: true
     use_scan_barycenter: true
     
-    # زيادة البافر ليكون النظام "أصبر" عند مطابقة البيانات المتلاحقة
+   
     scan_buffer_size: 100         
     scan_buffer_maximum_scan_distance: 8.0
 
-    # --- Loop Closure - الربط عند العودة للبداية ---
+    # --- Loop Closure - 
     do_loop_closing: true
-    loop_search_maximum_distance: 5.0 # زيادة مسافة البحث لربط الخريطة بشكل أفضل
+    loop_search_maximum_distance: 5.0 # 
     loop_match_minimum_chain_size: 5
     loop_match_maximum_variance_coeff: 0.5
 
-    # --- الإضافة التي طلبتِها لضمان الظهور في RViz ---
+   
     map_subscribe_transient_local: true
