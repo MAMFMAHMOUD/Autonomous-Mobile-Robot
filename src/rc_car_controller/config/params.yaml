@@ -1,0 +1,28 @@
+# config/params.yaml
+# ─────────────────────────────────────────────────────────────
+# اضبط القيم دي حسب الـ hardware بتاعك
+
+rc_reader_node:
+  ros__parameters:
+    gpio_ch1_steering:  18      # BCM pin رقم — غيّره لو بتستخدم pins تانية
+    gpio_ch2_throttle:  23
+    gpio_ch5_mode:      24      # قناة مفتاح المود على الـ remote
+    max_linear_speed:   1.0     # m/s أقصى سرعة أمامية
+    max_angular_speed:  2.0     # rad/s أقصى سرعة دوران
+    publish_rate:       50.0    # Hz
+    mode_threshold:     1700    # µs — فوق الرقم ده = طلب AUTO
+
+mode_manager_node:
+  ros__parameters:
+    initial_mode:           0   # 0 = RC (الأآمن كابتدائي)
+    cmd_vel_timeout:        0.5 # ثانية — لو Nav2 بطّل يبعت
+    rc_cmd_timeout:         0.5 # ثانية — لو RC بطّل يبعت
+    safety_stop_on_timeout: true
+
+serial_bridge_node:
+  ros__parameters:
+    serial_port:       '/dev/ttyUSB0'   # أو /dev/ttyACM0
+    baud_rate:         115200
+    max_linear_speed:  1.0
+    max_angular_speed: 2.0
+    reconnect_delay:   2.0
