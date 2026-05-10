@@ -1,0 +1,10 @@
+<library path="esp32_hardware_interface">
+  <class
+    name="esp32_hardware_interface/ESP32HardwareInterface"
+    type="esp32_hardware_interface::ESP32HardwareInterface"
+    base_class_type="hardware_interface::SystemInterface">
+    <description>
+      ESP32 motor controller over USB serial for a 4-wheel mecanum robot.
+    </description>
+  </class>
+</library>

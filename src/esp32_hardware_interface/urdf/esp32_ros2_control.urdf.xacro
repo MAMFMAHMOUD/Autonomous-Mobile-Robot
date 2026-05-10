@@ -1,0 +1,88 @@
+<!--
+  esp32_ros2_control.urdf.xacro
+  ─────────────────────────────
+  Include this snippet inside your main robot URDF/xacro file to declare
+  the ESP32 hardware interface to ros2_control.
+
+  Usage in your robot.urdf.xacro:
+    <xacro:include filename="$(find yahboom_rosmaster_description)/urdf/esp32_ros2_control.urdf.xacro"/>
+    <xacro:esp32_ros2_control
+        serial_port="/dev/ttyUSB0"
+        baud_rate="115200"
+        counts_per_rev="748.0"
+        max_wheel_rad_s="14.66"/>
+
+  Parameters:
+    serial_port      — USB serial device for the ESP32 (check: ls /dev/ttyUSB*)
+    baud_rate        — must match SERIAL_BAUD in esp32_ros_bridge.ino
+    counts_per_rev   — 11 PPR × 34 gear ratio × 2 (half-quad) = 748
+    max_wheel_rad_s  — max speed of the wheel shaft = 140 RPM × 2π/60 ≈ 14.66
+-->
+
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+<xacro:macro name="esp32_ros2_control"
+             params="serial_port:='/dev/ttyUSB0'
+                     baud_rate:='115200'
+                     counts_per_rev:='748.0'
+                     max_wheel_rad_s:='14.66'">
+
+  <ros2_control name="ESP32HardwareInterface" type="system">
+
+    <!-- ── Plugin ────────────────────────────────────────────────────────── -->
+    <hardware>
+      <plugin>esp32_hardware_interface/ESP32HardwareInterface</plugin>
+      <param name="serial_port">${serial_port}</param>
+      <param name="baud_rate">${baud_rate}</param>
+      <param name="counts_per_rev">${counts_per_rev}</param>
+      <param name="max_wheel_rad_s">${max_wheel_rad_s}</param>
+    </hardware>
+
+    <!-- ── Joints ─────────────────────────────────────────────────────────
+         Order MUST match the motor index in the ESP32 firmware:
+           index 0 → front_left_wheel_joint
+           index 1 → front_right_wheel_joint
+           index 2 → rear_left_wheel_joint
+           index 3 → rear_right_wheel_joint
+    ──────────────────────────────────────────────────────────────────── -->
+
+    <joint name="front_left_wheel_joint">
+      <command_interface name="velocity">
+        <param name="min">-14.66</param>
+        <param name="max"> 14.66</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <joint name="front_right_wheel_joint">
+      <command_interface name="velocity">
+        <param name="min">-14.66</param>
+        <param name="max"> 14.66</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <joint name="rear_left_wheel_joint">
+      <command_interface name="velocity">
+        <param name="min">-14.66</param>
+        <param name="max"> 14.66</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <joint name="rear_right_wheel_joint">
+      <command_interface name="velocity">
+        <param name="min">-14.66</param>
+        <param name="max"> 14.66</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+  </ros2_control>
+
+</xacro:macro>
+</robot>

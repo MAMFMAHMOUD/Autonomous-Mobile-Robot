@@ -10,9 +10,11 @@
                 </xacro:if>
 
                <xacro:unless value="${use_gazebo}">
-                    <plugin>topic_based_ros2_control/TopicBasedSystem</plugin>
-                    <param name="joint_commands_topic">/wheel_velocity_commands</param>
-                    <param name="joint_states_topic">/wheel_joint_states</param>
+                    <plugin>esp32_hardware_interface/ESP32HardwareInterface</plugin>
+                    <param name="serial_port">/dev/ttyUSB0</param>
+                    <param name="baud_rate">115200</param>
+                    <param name="counts_per_rev">748</param>
+                    <param name="max_wheel_rad_s">14.66</param>
                 </xacro:unless>
                 
             </hardware>
@@ -26,7 +28,7 @@
               <state_interface name="velocity"/>
           </joint>
 
-          <joint name="${prefix}front_right_wheel_joint">
+          <joint name="${prefix}back_left_wheel_joint">
               <command_interface name="velocity">
                   <param name="min">-50.0</param>
                   <param name="max">50.0</param>
@@ -35,7 +37,7 @@
               <state_interface name="velocity"/>
           </joint>
 
-          <joint name="${prefix}back_left_wheel_joint">
+          <joint name="${prefix}front_right_wheel_joint">
               <command_interface name="velocity">
                   <param name="min">-50.0</param>
                   <param name="max">50.0</param>

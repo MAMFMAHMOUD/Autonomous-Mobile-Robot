@@ -441,14 +441,10 @@ controller_interface::CallbackReturn MecanumDriveController::on_configure(
         RCLCPP_WARN(get_node()->get_logger(), "Can't accept new commands. subscriber is inactive");
         return;
       }
-      if ((msg->header.stamp.sec == 0) && (msg->header.stamp.nanosec == 0))
-      {
-        RCLCPP_WARN_ONCE(
-          get_node()->get_logger(),
-          "Received TwistStamped with zero timestamp, setting it to current "
-          "time, this message will only be shown once");
-        msg->header.stamp = get_node()->get_clock()->now();
-      }
+
+        // To this — ALWAYS stamp with steady clock regardless of what the sender put:
+        msg->header.stamp = rclcpp::Clock(RCL_STEADY_TIME).now();  // ← matches update()'s `time`
+
       received_velocity_msg_ptr_.set(
         [&](std::shared_ptr<Twist> & stored_msg) {
         stored_msg = std::move(msg);
