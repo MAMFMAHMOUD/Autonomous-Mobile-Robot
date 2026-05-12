@@ -51,10 +51,10 @@ static constexpr int PWM_MIN = 40;
 // ── Per-motor direction inversion ─────────────────────────────────────────────
 // Wheel order:  0=front-left  1=back-left  2=front-right  3=back-right
 static const bool MOTOR_INVERT[NUM_MOTORS] = {
-  true,    // 0  front-left
-  true,    // 1  back-left
+  false,    // 0  front-left
+  false,    // 1  back-left
   true,    // 2  front-right
-  true,    // 3  back-right
+  false,    // 3  back-right
 };
 
 // ── PID gains (same for all motors — tune per-motor if needed) ────────────────
