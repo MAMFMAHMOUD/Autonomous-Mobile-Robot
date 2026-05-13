@@ -15,4 +15,5 @@
   <export>
     <build_type>ament_cmake</build_type>
   </export>
+  <depend>rf2o_laser_odometry</depend>
 </package>

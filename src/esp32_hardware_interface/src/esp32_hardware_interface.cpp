@@ -146,10 +146,6 @@ ESP32HardwareInterface::on_activate(const rclcpp_lifecycle::State & /*previous_s
 
 hardware_interface::CallbackReturn
 ESP32HardwareInterface::on_deactivate(const rclcpp_lifecycle::State & /*previous_state*/)
-{
-  // Send a stop command before shutting down
-  writeLine("VEL:+00.000,+00.000,+00.000,+00.000\n");
-  rclcpp::sleep_for(std::chrono::milliseconds(50));
 
   reader_running_ = false;
   if (reader_thread_.joinable()) {
@@ -252,6 +248,8 @@ ESP32HardwareInterface::write(const rclcpp::Time & /*time*/, const rclcpp::Durat
     "VEL:%+07.3f,%+07.3f,%+07.3f,%+07.3f\n",
     clamped[0], clamped[1], clamped[2], clamped[3]);
 
+
+
   if (!writeLine(buf)) {
     RCLCPP_WARN_THROTTLE(rclcpp::get_logger("ESP32HardwareInterface"),
       *rclcpp::Clock::make_shared(), 2000, "Serial write failed.");
@@ -341,7 +339,10 @@ void ESP32HardwareInterface::serialReaderThread()
     // Extract complete lines
     std::size_t pos;
     while ((pos = read_buffer_.find('\n')) != std::string::npos) {
+
       std::string line = read_buffer_.substr(0, pos);
+      if (!line.empty() && line.back() == '\r') line.pop_back();
+
       read_buffer_.erase(0, pos + 1);
 
       // Only process ENC lines
@@ -361,12 +362,8 @@ void ESP32HardwareInterface::serialReaderThread()
         }
         new_enc_data_ = true;
       } else {
-
-
-          RCLCPP_WARN(rclcpp::get_logger("ESP32HardwareInterface"),
-  "Malformed ENC line: '%s'", line.c_str());
-
-
+        RCLCPP_WARN(rclcpp::get_logger("ESP32HardwareInterface"),
+          "Malformed ENC line: '%s'", line.c_str());
       }
     }
   }

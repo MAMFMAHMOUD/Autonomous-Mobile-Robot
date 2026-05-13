@@ -37,6 +37,30 @@ Launch arguments
 """
 
 import os
+import glob
+import time
+import serial
+
+def find_esp32_port() -> str:
+    """
+    Probe every /dev/ttyUSB* at 115200 baud and return the first one
+    that sends an ENC: line (the ESP32 motor controller).
+    Falls back to /dev/ttyUSB0 if nothing responds.
+    """
+    for port in sorted(glob.glob('/dev/ttyUSB*')):
+        try:
+            import serial as _s
+            with _s.Serial(port, 115200, timeout=0.5) as s:
+                time.sleep(0.2)
+                data = s.read(256).decode('ascii', errors='ignore')
+                if 'ENC:' in data:
+                    print(f'[bringup] ESP32 auto-detected on {port}')
+                    return port
+        except Exception:
+            continue
+    print('[bringup] ESP32 not found by probe, defaulting to /dev/ttyUSB0')
+    return '/dev/ttyUSB0'
+
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, TimerAction
 from launch.conditions import IfCondition, UnlessCondition
@@ -69,7 +93,7 @@ def generate_launch_description():
     # ── Launch arguments ──────────────────────────────────────────────────────
     serial_port_arg = DeclareLaunchArgument(
         'serial_port',
-        default_value='/dev/ttyUSB0',
+        default_value=find_esp32_port(),
         description='USB serial port for the ESP32 (e.g. /dev/ttyUSB0)',
     )
 

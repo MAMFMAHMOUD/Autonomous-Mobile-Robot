@@ -13,8 +13,12 @@ class CmdVelRelay(Node):
         self._last_time = None
 
         self.create_subscription(Twist, '/cmd_vel', self._cb, 10)
+    
+        from rclpy.qos import QoSProfile, ReliabilityPolicy
+        qos = QoSProfile(depth=10, reliability=ReliabilityPolicy.BEST_EFFORT)
         self._pub = self.create_publisher(
-            TwistStamped, '/mecanum_drive_controller/reference', 10)
+            TwistStamped, '/mecanum_drive_controller/reference', qos)
+
         self.create_timer(1.0 / RATE, self._tick)
 
     def _cb(self, msg: Twist):
@@ -32,7 +36,14 @@ class CmdVelRelay(Node):
         out = TwistStamped()
         out.header.stamp    = now.to_msg()
         out.header.frame_id = 'base_footprint'
-        out.twist           = self._last_cmd
+
+        out.twist.linear.x  =  self._last_cmd.linear.x
+        out.twist.linear.y  = -self._last_cmd.linear.y
+        out.twist.linear.z  =  self._last_cmd.linear.z
+        out.twist.angular.x =  self._last_cmd.angular.x
+        out.twist.angular.y =  self._last_cmd.angular.y
+        out.twist.angular.z = -self._last_cmd.angular.z
+
         self._pub.publish(out)
 
 

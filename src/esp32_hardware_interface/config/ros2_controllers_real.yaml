@@ -30,53 +30,28 @@ joint_state_broadcaster:
 # ── Mecanum Drive Controller ───────────────────────────────────────────────────
 mecanum_drive_controller:
   ros__parameters:
+    # ── Joint names (4.x schema) ──────────────────────────────────────────────
+    front_left_wheel_command_joint_name:  front_left_wheel_joint
+    front_right_wheel_command_joint_name: front_right_wheel_joint
+    rear_left_wheel_command_joint_name:   rear_left_wheel_joint
+    rear_right_wheel_command_joint_name:  rear_right_wheel_joint
 
-    # ── Joint names (must match URDF and hardware interface order) ────────────
-    # Motor 0 (ESP32 index 0) → Front Left
-    # Motor 1 (ESP32 index 1) → Front Right
-    # Motor 2 (ESP32 index 2) → Rear Left
-    # Motor 3 (ESP32 index 3) → Rear Right
-    front_left_wheel_name:  front_left_wheel_joint
-    front_right_wheel_name: front_right_wheel_joint
-    rear_left_wheel_name:   rear_left_wheel_joint
-    rear_right_wheel_name:  rear_right_wheel_joint
+    # ── Kinematics (4.x schema) ───────────────────────────────────────────────
+    kinematics:
+      wheels_radius: 0.048
+      # lx + ly = wheel_separation_x + wheel_separation_y = 0.100 + 0.095
+      sum_of_robot_center_projection_on_X_Y_axis: 0.195
+      base_frame_offset:
+        x: 0.0
+        y: 0.0
+        theta: 0.0
 
-    # ── Robot geometry ────────────────────────────────────────────────────────
-    # IMPORTANT: measure your actual robot and update these values.
-    # wheel_separation_x = distance between front and rear axles / 2  (m)
-    # wheel_separation_y = distance between left and right wheels / 2 (m)
-    # wheel_radius       = mecanum wheel radius  (m)
-    wheel_separation_x: 0.100   # ← UPDATE with your robot's dimension / 2
-    wheel_separation_y: 0.095   # ← UPDATE with your robot's dimension / 2
-    wheel_radius:       0.048   # ← UPDATE: 48 mm radius mecanum wheels
+    # ── Controller behaviour ──────────────────────────────────────────────────
+    reference_timeout: 1.0
+    enable_odom_tf:    true
+    odom_frame_id:     odom
+    base_frame_id:     base_link
 
-    # ── Velocity limits ───────────────────────────────────────────────────────
-    linear:
-      x:
-        has_velocity_limits:     true
-        max_velocity:            0.5   # m/s
-        has_acceleration_limits: true
-        max_acceleration:        1.0   # m/s²
-      y:
-        has_velocity_limits:     true
-        max_velocity:            0.5
-        has_acceleration_limits: true
-        max_acceleration:        1.0
-    angular:
-      z:
-        has_velocity_limits:     true
-        max_velocity:            1.0   # rad/s
-        has_acceleration_limits: true
-        max_acceleration:        2.0
-
-    # ── Odometry ──────────────────────────────────────────────────────────────
-    pose_covariance_diagonal:     [0.001, 0.001, 0.001, 0.001, 0.001, 0.01]
-    twist_covariance_diagonal:    [0.001, 0.001, 0.001, 0.001, 0.001, 0.01]
-    open_loop:                    false   # use encoder odometry, not cmd_vel
-    enable_odom_tf:               true    # publish odom → base_link TF
-
-    # ── Topics ────────────────────────────────────────────────────────────────
-    cmd_vel_topic:  /cmd_vel
-    odom_frame_id:  odom
-    base_frame_id:  base_link
-    publish_rate:   50.0          # Hz  — odometry publish rate
+    # ── Covariances ───────────────────────────────────────────────────────────
+    pose_covariance_diagonal:  [0.001, 0.001, 0.001, 0.001, 0.001, 0.01]
+    twist_covariance_diagonal: [0.001, 0.001, 0.001, 0.001, 0.001, 0.01]
