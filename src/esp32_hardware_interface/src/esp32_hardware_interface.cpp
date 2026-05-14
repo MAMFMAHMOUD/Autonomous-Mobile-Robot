@@ -146,6 +146,7 @@ ESP32HardwareInterface::on_activate(const rclcpp_lifecycle::State & /*previous_s
 
 hardware_interface::CallbackReturn
 ESP32HardwareInterface::on_deactivate(const rclcpp_lifecycle::State & /*previous_state*/)
+{
 
   reader_running_ = false;
   if (reader_thread_.joinable()) {

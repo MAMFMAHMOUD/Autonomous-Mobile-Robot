@@ -53,8 +53,6 @@ src/
 │   └── esp32_ros_bridge.ino
 │
 └── yahboom_rosmaster_description/
-    ├── config/rosmaster_x3/
-    │   └── ros2_controllers_real.yaml ← NEW real-hardware controller config
     └── urdf/
         └── esp32_ros2_control.urdf.xacro  ← NEW hardware interface declaration
 ```
@@ -178,7 +176,7 @@ Also declare the `serial_port` xacro arg:
 <xacro:arg name="serial_port" default="/dev/ttyUSB0"/>
 ```
 
-### 4. Update your robot geometry in ros2_controllers_real.yaml
+### 4. Update your robot geometry in ros2_controllers.yaml
 
 Measure and fill in:
 - `wheel_separation_x` — half the front-to-rear wheelbase (meters)
@@ -255,7 +253,7 @@ If odometry drifts rotationally (the robot turns when it should go straight):
 
 ### Controller update rate
 
-`update_rate: 50` in `ros2_controllers_real.yaml` means read+write every 20 ms.
+`update_rate: 50` in `ros2_controllers.yaml` means read+write every 20 ms.
 The ESP32 sends at 100 Hz so the hardware interface always has fresh data.
 Increase to 100 if you want tighter control; the serial bandwidth supports it.
 
