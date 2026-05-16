@@ -122,6 +122,13 @@ class EyesRenderer:
         self._step_gen = None
         self._rest_until: float = 0.0
 
+        # Driven-mode smoothing state
+        self._drv_ox: float = 0.0
+        self._drv_oy: float = 0.0
+        self._drv_mouth_w: float = 26.0
+        self._drv_mouth_h: float = 3.0
+        self._drv_mouth_style: str = "neutral"
+
         self._reset_pose(draw=False)
 
     # ── Public API ────────────────────────────────────────────────────────────
@@ -144,6 +151,67 @@ class EyesRenderer:
 
         cfg = self._sequence[self._seq_index]
         self._step_gen = self._run_step(cfg)
+
+    def tick_driven(self, linear_x: float, linear_y: float, angular_z: float) -> None:
+        """
+        Animated frame driven by mecanum velocity.
+        Eyes glide smoothly to target; mouth reacts with personality.
+        """
+        # ── Target pixel offsets ──────────────────────────────────────────────
+        target_ox = max(-18, min(18, int(linear_y * 110) + int(angular_z * 80)))
+        target_oy = max(-14, min(14, int(linear_x * 90)))
+
+        # ── Asymmetric lerp: snappy chase, lazy return ────────────────────────
+        lerp_ox = 0.65 if abs(target_ox) >= abs(self._drv_ox) else 0.35
+        lerp_oy = 0.65 if abs(target_oy) >= abs(self._drv_oy) else 0.35
+        self._drv_ox += (target_ox - self._drv_ox) * lerp_ox
+        self._drv_oy += (target_oy - self._drv_oy) * lerp_oy
+
+        ox = int(self._drv_ox)
+        oy = int(self._drv_oy)
+
+        # ── Apply offsets ─────────────────────────────────────────────────────
+        self._reset_pose(draw=False)
+        self._left_eye.x  += ox
+        self._right_eye.x += ox
+        self._left_eye.y  += oy
+        self._right_eye.y += oy
+
+        # ── Squash/stretch: inertia deforms eyes vertically ───────────────────
+        if abs(oy) > 1:
+            squeeze = min(16, abs(oy) + 3)
+            self._left_eye.height  = max(8, _REF_EYE_HEIGHT - squeeze)
+            self._right_eye.height = max(8, _REF_EYE_HEIGHT - squeeze)
+
+
+        # ── Target mouth style & size ─────────────────────────────────────────
+        fwd   = abs(linear_x)
+        strafe = abs(linear_y)
+        if fwd > 0.3:
+            t_style, t_w, t_h = "smile",   42.0, 10.0  # big excited grin
+        elif linear_x < -0.1:
+            t_style, t_w, t_h = "nervous", 32.0,  6.0  # worried reversing
+        elif abs(angular_z) > 0.3:
+            t_style = "smirk_r" if angular_z < 0 else "smirk_l"
+            t_w, t_h = 30.0, 6.0                        # cheeky on turns
+        elif strafe > 0.05:
+            t_style, t_w, t_h = "neutral", 34.0,  5.0  # mild surprise strafing
+        else:
+            t_style, t_w, t_h = "neutral", 26.0,  3.0  # calm idle
+
+        # ── Smooth mouth size; style pops instantly for snappy expression ─────
+        MLRP = 0.50
+        self._drv_mouth_w += (t_w - self._drv_mouth_w) * MLRP
+        self._drv_mouth_h += (t_h - self._drv_mouth_h) * MLRP
+        self._drv_mouth_style = t_style
+
+        self._set_mouth(
+            self._drv_mouth_style,
+            width=max(4,  int(self._drv_mouth_w)),
+            height=max(1, int(self._drv_mouth_h)),
+        )
+
+        self._push_frame()
 
     def reload_sequence(self, sequence: list[dict]) -> None:
         """Hot-swap the sequence without restarting. Takes effect at next step."""
