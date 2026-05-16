@@ -169,6 +169,9 @@ hardware_interface::CallbackReturn
 ESP32HardwareInterface::on_deactivate(const rclcpp_lifecycle::State & /*previous_state*/)
 {
 
+  writeLine("VEL:+00.000,+00.000,+00.000,+00.000\n");
+  ::fsync(serial_fd_);
+
   reader_running_ = false;
   if (reader_thread_.joinable()) {
     reader_thread_.join();
