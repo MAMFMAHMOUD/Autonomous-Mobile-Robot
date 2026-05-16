@@ -46,15 +46,34 @@ static constexpr uint32_t ENC_REPORT_INTERVAL_MS  = 10;      // 100 Hz
 // ── Minimum PWM to overcome stiction ──────────────────────────────────────────
 // Raise this if any motor fails to start spinning from rest.
 // Lower it if motors jerk at low speeds.  Typical range: 30–70.
-static constexpr int PWM_MIN = 40;
+// Per-motor minimum PWM to overcome stiction.
+// Wheel order: 0=front-left  1=back-left  2=front-right  3=back-right
+// Raise if a motor stalls at low speed; lower if it jerks.
+static const int PWM_MIN[NUM_MOTORS] = {
+  40,   // 0  front-left
+  38,   // 1  back-left   (runs fast — lower floor gives PID more headroom)
+  44,   // 2  front-right (runs slow — higher floor helps it start)
+  42,   // 3  back-right
+};
 
 // ── Per-motor direction inversion ─────────────────────────────────────────────
 // Wheel order:  0=front-left  1=back-left  2=front-right  3=back-right
 static const bool MOTOR_INVERT[NUM_MOTORS] = {
   false,    // 0  front-left
   false,    // 1  back-left
-  true,    // 2  front-right
+  true,     // 2  front-right
   false,    // 3  back-right
+};
+
+// Per-motor velocity trim factors applied to the setpoint before PID.
+// < 1.0 slows the motor, > 1.0 speeds it up.
+// Computed from measured averages: BL +13%, FR -7%, BR -4%.
+// Fine-tune by driving straight and watching /joint_states.
+static const float MOTOR_TRIM[NUM_MOTORS] = {
+  1.000f,   // 0  front-left   (nominal)
+  0.880f,   // 1  back-left    (was 13% fast)
+  1.075f,   // 2  front-right  (was 7% slow)
+  1.040f,   // 3  back-right   (was 4% slow)
 };
 
 // ── PID gains (same for all motors — tune per-motor if needed) ────────────────
@@ -100,7 +119,7 @@ public:
    * @param dt_s            Time step in seconds.
    * @return PWM duty cycle in [PWM_MIN, 255] when setpoint > 0; else 0.
    */
-  int update(float setpoint_rad_s, float measured_rad_s, float dt_s) {
+  int update(float setpoint_rad_s, float measured_rad_s, float dt_s, int pwm_min = 40) {
     if (setpoint_rad_s < 0.01f) {
       reset();
       return 0;
@@ -123,9 +142,9 @@ public:
     int pwm = static_cast<int>(output / MAX_WHEEL_RAD_S * 255.0f);
     pwm = constrain(pwm, 0, 255);
 
-    // Apply minimum PWM to beat stiction (only when we actually want motion)
+    // Apply per-motor minimum PWM to beat stiction
     if (pwm > 0) {
-      pwm = max(pwm, PWM_MIN);
+      pwm = max(pwm, pwm_min);
     }
 
     return pwm;
@@ -143,8 +162,10 @@ private:
  */
 class MotorChannel {
 public:
-  MotorChannel(uint8_t idx, int pinA, int pinB, bool invert)
-    : index_(idx), pinA_(pinA), pinB_(pinB), invert_(invert) {}
+  MotorChannel(uint8_t idx, int pinA, int pinB, bool invert,
+               float trim, int pwm_min)
+    : index_(idx), pinA_(pinA), pinB_(pinB), invert_(invert),
+      trim_(trim), pwm_min_(pwm_min) {}
 
   void begin() {
     ledcAttach(pinA_, PWM_FREQ, PWM_RES);
@@ -152,9 +173,9 @@ public:
     stop();
   }
 
-  /** Set desired velocity in rad/s.  Stored; applied in update(). */
+  /** Set desired velocity in rad/s.  Trim applied; stored; used in update(). */
   void setSetpoint(float rad_s) {
-    setpoint_ = rad_s;
+    setpoint_ = rad_s * trim_;
   }
 
   /**
@@ -176,7 +197,7 @@ public:
       return;
     }
 
-    int pwm = pid_.update(magnitude, fabsf(measured), dt_s);
+    int pwm = pid_.update(magnitude, fabsf(measured), dt_s, pwm_min_);
 
     applyPWM(direction, pwm);
   }
@@ -204,6 +225,8 @@ private:
   uint8_t      index_;
   int          pinA_, pinB_;
   bool         invert_;
+  float        trim_;
+  int          pwm_min_;
   float        setpoint_ = 0.0f;
   VelocityPID  pid_;
 };
@@ -264,7 +287,9 @@ public:
       motors_[i]   = new MotorChannel(i,
                                       MOTOR_PINS[i][0],
                                       MOTOR_PINS[i][1],
-                                      MOTOR_INVERT[i]);
+                                      MOTOR_INVERT[i],
+                                      MOTOR_TRIM[i],
+                                      PWM_MIN[i]);
       encoders_[i] = new EncoderChannel(ENC_PINS[i][0], ENC_PINS[i][1]);
     }
   }
@@ -301,6 +326,11 @@ public:
       float dt_s = pidElapsed / 1000.0f;
       lastPidMs_ = now;
 
+      // Watchdog: stop all motors if no VEL command within timeout
+      if ((now - lastVelCmdMs_) > VEL_TIMEOUT_MS) {
+        stopAll();
+      }
+
       for (uint8_t i = 0; i < NUM_MOTORS; ++i) {
         float vel = encoders_[i]->updateVelocity(dt_s);
         motors_[i]->update(vel, dt_s);
@@ -320,6 +350,8 @@ private:
   String          rxBuf_;
   uint32_t        lastReportMs_ = 0;
   uint32_t        lastPidMs_    = 0;
+  uint32_t        lastVelCmdMs_ = 0;
+  static constexpr uint32_t VEL_TIMEOUT_MS = 500;
 
   // ── Serial line parser ───────────────────────────────────────────────────
   void processLine(const String & line) {
@@ -357,6 +389,7 @@ private:
     for (uint8_t i = 0; i < NUM_MOTORS; ++i) {
       motors_[i]->setSetpoint(vals[i]);
     }
+    lastVelCmdMs_ = millis();  // watchdog keepalive
   }
 
   void resetEncoders() {
