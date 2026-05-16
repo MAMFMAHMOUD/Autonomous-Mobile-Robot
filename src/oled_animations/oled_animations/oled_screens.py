@@ -18,6 +18,7 @@ Missing keys fall back to safe defaults so partial state is always safe.
 
 from __future__ import annotations
 import time
+import math as _math
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 128, 64  # SSD1306 dimensions
@@ -298,5 +299,174 @@ def render_notification(state: dict) -> Image.Image:
     # Message — truncated to fit inside the box
     max_px = bx1 - bx0 - 10
     d.text((bx0 + 5, sep_y + 4), _truncate(message, fM, max_px), font=fM, fill=1)
+
+    return img
+
+# ── DRIVING screen (full-screen, mecanum-aware) ─────────────────────────
+
+
+def _draw_translation_arrow(
+    d: "ImageDraw.ImageDraw", cx: int, cy: int, vx: float, vy: float
+) -> None:
+    """
+    Draw a large filled directional arrow for mecanum translation.
+
+    Robot -> screen coordinate mapping:
+      +vx (forward)       -> UP   (screen -y)
+      +vy (left, ROS)     -> LEFT (screen -x)
+    """
+    sdx = -vy           # +vy (left)  -> screen left (-x)
+    sdy = -vx           # +vx (fwd)   -> screen up   (-y)
+    mag = (sdx ** 2 + sdy ** 2) ** 0.5
+    if mag < 0.01:
+        return
+
+    ndx, ndy = sdx / mag, sdy / mag
+
+    # Arrow body length: 30-44 px (scales with speed)
+    alen    = max(30, min(44, int(mag * 36)))
+    # Shaft width: 5-8 px
+    shaft_w = max(5, min(8, int(mag * 7) + 4))
+
+    # Arrow centre at (cx, cy); head 52%, tail 48%
+    hx = int(cx + ndx * alen * 0.52)
+    hy = int(cy + ndy * alen * 0.52)
+    tx = int(cx - ndx * alen * 0.48)
+    ty = int(cy - ndy * alen * 0.48)
+
+    px, py = -ndy, ndx   # unit perpendicular to arrow direction
+    half   = shaft_w // 2
+
+    # Filled shaft as a thin rectangle (4 corners)
+    shaft_pts = [
+        (int(tx + px * half), int(ty + py * half)),
+        (int(tx - px * half), int(ty - py * half)),
+        (int(hx - px * half), int(hy - py * half)),
+        (int(hx + px * half), int(hy + py * half)),
+    ]
+    d.polygon(shaft_pts, fill=1)
+
+    # Filled arrowhead triangle
+    hs = max(14, alen // 3)     # head length
+    aw = hs * 0.60              # half-width of head base
+    d.polygon(
+        [
+            (hx, hy),
+            (int(hx - ndx * hs + px * aw), int(hy - ndy * hs + py * aw)),
+            (int(hx - ndx * hs - px * aw), int(hy - ndy * hs - py * aw)),
+        ],
+        fill=1,
+    )
+
+
+def _draw_rotation_arrow(
+    d: "ImageDraw.ImageDraw", cx: int, cy: int, wz: float
+) -> None:
+    """
+    Draw a curved arc arrow for CW or CCW rotation.
+
+    PIL arc convention: angles increase clockwise from 3-o'clock.
+    A 270-degree arc (start=30, end=300) is open at the bottom.
+
+    +wz (ROS) = CCW / left turn  ->  arrowhead at the start of the arc (30 deg)
+                                      pointing CCW.
+    -wz        = CW  / right turn ->  arrowhead at the end   of the arc (300 deg)
+                                      pointing CW.
+    """
+    r   = 20    # arc radius, px
+    lw  = 4     # line width, px
+    hs  = 11    # arrowhead size, px
+
+    # Draw 270-degree arc open at the bottom
+    d.arc([cx - r, cy - r, cx + r, cy + r], start=30, end=300, fill=1, width=lw)
+
+    if wz < 0:
+        # CW rotation: arrowhead at arc END (300 deg), pointing clockwise
+        t    = _math.radians(300)
+        # Clockwise tangent at angle t: (-sin t,  cos t)
+        tx_  = -_math.sin(t)
+        ty_  =  _math.cos(t)
+    else:
+        # CCW rotation: arrowhead at arc START (30 deg), pointing counter-clockwise
+        t    = _math.radians(30)
+        # Counter-clockwise tangent at angle t: (sin t, -cos t)
+        tx_  =  _math.sin(t)
+        ty_  = -_math.cos(t)
+
+    tip_x = int(cx + r * _math.cos(t))
+    tip_y = int(cy + r * _math.sin(t))
+    px_   = -ty_   # perpendicular to tangent
+    py_   =  tx_
+
+    d.polygon(
+        [
+            (tip_x, tip_y),
+            (int(tip_x - tx_ * hs + px_ * hs * 0.50),
+             int(tip_y - ty_ * hs + py_ * hs * 0.50)),
+            (int(tip_x - tx_ * hs - px_ * hs * 0.50),
+             int(tip_y - ty_ * hs - py_ * hs * 0.50)),
+        ],
+        fill=1,
+    )
+
+
+def render_driving(state: dict) -> Image.Image:
+    """
+    Full-screen mecanum drive direction display.
+
+    Arrow mode (translation dominant):
+        A large filled arrow points in the direction of net movement.
+        Works for forward, backward, strafe, and all diagonal combinations.
+
+    Arc mode (rotation dominant):
+        A 270-degree curved arc arrow indicates CW or CCW rotation.
+
+    Stopped: a small crosshair idle indicator.
+
+    Bottom strip: F / S / R velocity components at a glance.
+
+    State keys
+    ----------
+    linear_x  : float  Forward velocity m/s         default 0.0
+    linear_y  : float  Strafe velocity m/s (ROS)    default 0.0
+    angular_z : float  Angular velocity rad/s        default 0.0
+    """
+    img = Image.new("1", (W, H), 0)
+    d   = ImageDraw.Draw(img)
+    fS  = _font(8)
+
+    vx = float(state.get("linear_x",  0.0))
+    vy = float(state.get("linear_y",  0.0))
+    wz = float(state.get("angular_z", 0.0))
+
+    trans_mag = (vx ** 2 + vy ** 2) ** 0.5
+
+    # Arrow centre sits in the upper two-thirds of the display
+    cx, cy = W // 2, H // 2 - 6   # (64, 26)
+
+    if trans_mag < 0.04 and abs(wz) < 0.05:
+        # Stopped: crosshair ring
+        r = 7
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=1, width=2)
+        d.line([(cx - r - 5, cy),     (cx + r + 5, cy)    ], fill=1, width=1)
+        d.line([(cx,         cy-r-5), (cx,          cy+r+5)], fill=1, width=1)
+
+    elif trans_mag >= abs(wz) * 0.40:
+        # Translation dominant (or pure translation)
+        _draw_translation_arrow(d, cx, cy, vx, vy)
+
+    else:
+        # Rotation dominant
+        _draw_rotation_arrow(d, cx, cy, wz)
+
+    # ── Velocity readout strip at the bottom ─────────────────────────────────────────
+    y_strip = H - 10          # 54
+    d.line([(0, y_strip - 2), (W - 1, y_strip - 2)], fill=1, width=1)
+
+    col_w = W // 3            # ~42 px per column
+    for col, (lbl, val) in enumerate([("F", vx), ("S", vy), ("R", wz)]):
+        txt = f"{lbl}{val:+.2f}"
+        x   = col * col_w + (col_w - _tw(txt, fS)) // 2
+        d.text((x, y_strip), txt, font=fS, fill=1)
 
     return img

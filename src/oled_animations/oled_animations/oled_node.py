@@ -101,14 +101,15 @@ bootstrap("oled_animations")
 # ── Venv deps ─────────────────────────────────────────────────────────────────
 import yaml
 from luma.core.interface.serial import i2c as luma_i2c
-from luma.oled.device import ssd1306
-from oled_lottie  import play, play_sequence, parse_seq, find_icon, cleanup
+from luma.oled.device import ssd1306, sh1106
+from oled_lottie  import play, play_sequence, parse_seq, find_icon, cleanup, init_device
 from oled_eyes    import EyesRenderer
 from oled_screens import (
     render_status,
     render_navigating,
     render_mapping,
     render_notification,
+    render_driving,
 )
 
 try:
@@ -127,6 +128,8 @@ class Mode(Enum):
     NAVIGATING   = auto()   # Nav2 goal tracking
     MAPPING      = auto()   # SLAM mapping status
     NOTIFICATION = auto()   # timed popup — restores previous mode on dismiss
+    DRIVING      = auto()   # split: inertial face + directional arrow
+    EYES_DRIVE   = auto()   # full-face eyes driven by velocity inertia
 
 
 # Label shown on the STATUS screen's mode_name field
@@ -135,6 +138,8 @@ _MODE_LABEL = {
     Mode.STATUS:    "STATUS",
     Mode.NAVIGATING:"NAVIGATING",
     Mode.MAPPING:   "MAPPING",
+    Mode.DRIVING:   "DRIVING",
+    Mode.EYES_DRIVE:"EYES_DRIVE",
 }
 
 # /oled/screen payload → Mode
@@ -143,6 +148,8 @@ _SCREEN_MAP = {
     "status":     Mode.STATUS,
     "navigating": Mode.NAVIGATING,
     "mapping":    Mode.MAPPING,
+    "drive":      Mode.DRIVING,
+    "eyes_drive": Mode.EYES_DRIVE,
 }
 
 # Nav2 GoalStatus constants (action_msgs/msg/GoalStatus)
@@ -174,6 +181,7 @@ class OledNode(Node):
         self.declare_parameter("dither",             False)
         self.declare_parameter("i2c_port",           1)
         self.declare_parameter("i2c_address",        60)   # 0x3C
+        self.declare_parameter("oled_driver",        "ssd1306")  # or "sh1106" for 1.3"
         self.declare_parameter("eyes_sequence_file",
                                os.path.join(_share, "config", "eyes_sequence.yaml"))
 
@@ -188,7 +196,18 @@ class OledNode(Node):
         # ── Hardware ──────────────────────────────────────────────────────
         port    = self.get_parameter("i2c_port").get_parameter_value().integer_value
         address = self.get_parameter("i2c_address").get_parameter_value().integer_value
-        self._device = ssd1306(luma_i2c(port=port, address=address))
+        driver  = self.get_parameter("oled_driver").get_parameter_value().string_value
+
+        _drv_map = {"ssd1306": ssd1306, "sh1106": sh1106}
+        drv_cls  = _drv_map.get(driver, ssd1306)
+        self._device = drv_cls(luma_i2c(port=port, address=address))
+
+        # Sync the lottie module's own device to the same driver / address
+        init_device(driver=driver, port=port, address=address)
+
+        self.get_logger().info(
+            f"OLED driver: {driver}  I2C: bus={port} addr=0x{address:02X}"
+        )
 
         # ── Renderers ─────────────────────────────────────────────────────
         seq_path = self.get_parameter(
@@ -222,6 +241,12 @@ class OledNode(Node):
         self._mapping_state: dict = {
             "linear_vel": 0.0,
             "map_nodes":  0,
+        }
+        self._driving_state: dict = {
+            "linear_x":  0.0,
+            "linear_y":  0.0,
+            "angular_z": 0.0,
+            "speed":     0.0,
         }
         self._notification: dict | None = None
 
@@ -328,6 +353,16 @@ class OledNode(Node):
             elif mode == Mode.NOTIFICATION:
                 if self._notification:
                     self._device.display(render_notification(self._notification))
+
+            elif mode == Mode.DRIVING:
+                self._device.display(render_driving(self._driving_state))
+
+            elif mode == Mode.EYES_DRIVE:
+                self._eyes.tick_driven(
+                    self._driving_state["linear_x"],
+                    self._driving_state["linear_y"],
+                    self._driving_state["angular_z"],
+                )
 
             elapsed = time.monotonic() - t0
             wait    = period - elapsed
@@ -631,13 +666,20 @@ class OledNode(Node):
         self._dismiss_notification()
 
     def _cb_cmd_vel(self, msg: "Twist") -> None:
-        """Track robot velocity — used by NAVIGATING and MAPPING screens."""
-        vel = float(msg.linear.x)
-        self._nav_state["linear_vel"]     = vel
-        self._mapping_state["linear_vel"] = vel
+        """Track robot velocity — NAVIGATING, MAPPING, and DRIVING screens."""
+        vx  = float(msg.linear.x)
+        vy  = float(msg.linear.y)   # strafe (mecanum)
+        wz  = float(msg.angular.z)
+        spd = (vx ** 2 + vy ** 2 + wz ** 2) ** 0.5
+        self._nav_state["linear_vel"]     = vx
+        self._mapping_state["linear_vel"] = vx
+        self._driving_state["linear_x"]   = vx
+        self._driving_state["angular_z"]  = wz
+        self._driving_state["linear_y"]   = msg.linear.y
+        self._driving_state["speed"]      = spd
         dist = self._nav_state.get("distance_m", 0.0)
-        if vel > 0.05 and dist > 0:
-            self._nav_state["eta_s"] = dist / vel
+        if vx > 0.05 and dist > 0:
+            self._nav_state["eta_s"] = dist / vx
         else:
             self._nav_state["eta_s"] = None
 
