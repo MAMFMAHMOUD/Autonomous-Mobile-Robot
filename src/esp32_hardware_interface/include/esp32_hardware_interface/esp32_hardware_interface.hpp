@@ -102,6 +102,10 @@ private:
   // ── Robot parameters ──────────────────────────────────────────────────────
   double counts_per_rev_   = 748.0;   ///< 11 PPR × 34 gear × 2 (half-quad)
   double max_wheel_rad_s_  = 15.0;    ///< safety clamp
+
+  std::array<double, NUM_WHEELS> wheel_signs_{1.0, 1.0, 1.0, 1.0};
+  std::array<double, NUM_WHEELS> encoder_signs_{1.0, 1.0, 1.0, 1.0};
+
 };
 
 }  // namespace esp32_hardware_interface

@@ -96,6 +96,27 @@ ESP32HardwareInterface::on_init(const hardware_interface::HardwareInfo & info)
   counts_per_rev_   = std::stod(param(info, "counts_per_rev", "748.0"));
   max_wheel_rad_s_  = std::stod(param(info, "max_wheel_rad_s","15.0"));
 
+  // ── Wheel signs — set -1.0 for any wheel whose encoder is physically inverted
+  wheel_signs_[0] = std::stod(param(info, "sign_front_left",  "1.0"));
+  wheel_signs_[1] = std::stod(param(info, "sign_back_left",   "1.0"));
+  wheel_signs_[2] = std::stod(param(info, "sign_front_right", "1.0"));
+  wheel_signs_[3] = std::stod(param(info, "sign_back_right",  "1.0"));
+
+  RCLCPP_INFO(rclcpp::get_logger("ESP32HardwareInterface"),
+    "Wheel signs — FL:%.0f  BL:%.0f  FR:%.0f  BR:%.0f",
+    wheel_signs_[0], wheel_signs_[1], wheel_signs_[2], wheel_signs_[3]);
+  // ── Encoder signs — defaults to wheel_signs_; override independently if encoder is inverted
+  encoder_signs_[0] = std::stod(param(info, "enc_sign_front_left",  std::to_string(wheel_signs_[0])));
+  encoder_signs_[1] = std::stod(param(info, "enc_sign_back_left",   std::to_string(wheel_signs_[1])));
+  encoder_signs_[2] = std::stod(param(info, "enc_sign_front_right", std::to_string(wheel_signs_[2])));
+  encoder_signs_[3] = std::stod(param(info, "enc_sign_back_right",  std::to_string(wheel_signs_[3])));
+  RCLCPP_INFO(rclcpp::get_logger("ESP32HardwareInterface"),
+    "Encoder signs — FL:%.0f  BL:%.0f  FR:%.0f  BR:%.0f",
+    encoder_signs_[0], encoder_signs_[1], encoder_signs_[2], encoder_signs_[3]);
+
+
+
+
   RCLCPP_INFO(rclcpp::get_logger("ESP32HardwareInterface"),
     "Initialised — port: %s  baud: %d  counts/rev: %.0f  max_rad_s: %.2f",
     serial_port_.c_str(), baud_rate_, counts_per_rev_, max_wheel_rad_s_);
@@ -225,7 +246,7 @@ ESP32HardwareInterface::read(const rclcpp::Time & /*time*/, const rclcpp::Durati
 
   for (std::size_t i = 0; i < NUM_WHEELS; ++i) {
     const int32_t delta = counts[i] - prev_counts_[i];
-    const double  delta_rad = delta * rads_per_count;
+    const double  delta_rad = encoder_signs_[i] * delta * rads_per_count;
 
     positions_[i] += delta_rad;
     velocities_[i] = delta_rad / dt;
@@ -241,8 +262,10 @@ ESP32HardwareInterface::write(const rclcpp::Time & /*time*/, const rclcpp::Durat
   // Clamp commands and format as:  VEL:+01.234,-00.567,+00.891,-01.234\n
   char buf[64];
   std::array<double, NUM_WHEELS> clamped;
+
   for (std::size_t i = 0; i < NUM_WHEELS; ++i) {
-    clamped[i] = std::clamp(commands_[i], -max_wheel_rad_s_, max_wheel_rad_s_);
+    clamped[i] = wheel_signs_[i] *                                       // ← sign applied
+                 std::clamp(commands_[i], -max_wheel_rad_s_, max_wheel_rad_s_);
   }
 
   std::snprintf(buf, sizeof(buf),
