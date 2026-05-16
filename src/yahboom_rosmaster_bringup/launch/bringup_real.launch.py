@@ -2,62 +2,23 @@
 """
 bringup_real.launch.py  —  yahboom_rosmaster_bringup
 ─────────────────────────────────────────────────────
-Launches the full stack for the physical robot.
-
-Nodes started:
-  1. robot_state_publisher   — URDF → TF static transforms
-  2. ros2_control_node       — ESP32 hardware interface + controller manager
-  3. joint_state_broadcaster — publishes /joint_states
-  4. mecanum_drive_controller— /cmd_vel → wheel velocities → /odom
-  5. ekf_node                — only when use_ekf:=true
-                               uses odom-only config unless with_imu:=true
-  6. imu_publisher           — GY-87 raw data          (only when with_imu:=true)
-  7. madgwick_filter         — IMU orientation fusion   (only when with_imu:=true)
-
-Nav2 is launched separately via rosmaster_x3_navigation.launch.py.
-
-TF ownership
-────────────
-  EKF disabled (encoders-only mode, default):
-    mecanum_drive_controller publishes odom → base_footprint TF directly.
-    Nav2 / RViz subscribe to /mecanum_drive_controller/odom.
-
-  EKF enabled (use_ekf:=true or with_imu:=true):
-    enable_odom_tf is overridden to false on the controller so the EKF
-    exclusively owns the odom → base_footprint TF.
-    Nav2 / RViz subscribe to /odometry/filtered.
-
-Usage examples
-──────────────
-  # Encoders only — no EKF, simplest mode (default):
-  ros2 launch yahboom_rosmaster_bringup bringup_real.launch.py
-
-  # Encoders + EKF:
-  ros2 launch yahboom_rosmaster_bringup bringup_real.launch.py use_ekf:=true
-
-  # Fully fitted — ESP32 + GY-87 IMU (implies use_ekf:=true):
-  ros2 launch yahboom_rosmaster_bringup bringup_real.launch.py with_imu:=true
-
 Launch arguments
 ────────────────
-  serial_port  — ESP32 USB serial device        (default: auto-detected)
-  use_ekf      — run robot_localization EKF node (default: false)
-                 automatically forced true when with_imu:=true
-  with_imu     — enable GY-87 IMU + Madgwick + IMU-fused EKF (default: false)
-  use_sim_time — always false for real hardware
+  serial_port      — ESP32 USB serial device          (default: auto-detected)
+  with_encoders    — fuse wheel encoder odom into EKF (default: true)
+  with_imu         — enable GY-87 IMU + Madgwick + IMU fusion in EKF
+                                                       (default: true)
+  with_lidar_odom  — fuse /odom_rf2o laser odom into EKF
+                     requires slam_unified.launch.py running separately
+                                                       (default: false)
+  use_sim_time     — always false for real hardware
 """
 
 import os
 import glob
 import time
 
-
 def find_esp32_port() -> str:
-    """
-    Probe every /dev/ttyUSB* at 115200 baud and return the first one
-    that sends an ENC: line (the ESP32 motor controller).
-    Falls back to /dev/ttyUSB0 if nothing responds.
-    """
     for port in sorted(glob.glob('/dev/ttyUSB*')):
         try:
             import serial as _s
@@ -74,84 +35,181 @@ def find_esp32_port() -> str:
 
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, TimerAction
+from launch.actions import (
+    DeclareLaunchArgument, TimerAction, OpaqueFunction
+)
 from launch.conditions import IfCondition, UnlessCondition
 from launch_ros.actions import Node
 from launch.substitutions import LaunchConfiguration, PythonExpression
 from launch_ros.substitutions import FindPackageShare
+from ament_index_python.packages import get_package_share_directory as _gpsd
 
 
+# ── EKF param builder (called at launch time via OpaqueFunction) ───────────────
+def build_ekf_node(context, *args, **kwargs):
+    """
+    Reads the three odometry-source flags from the launch context and builds
+    an EKF node with exactly the sources that are enabled.
+    """
+    remote_slam     = context.launch_configurations.get('remote_slam',     'false') == 'true'
+    with_encoders   = context.launch_configurations.get('with_encoders',   'true') == 'true'
+    with_imu        = context.launch_configurations.get('with_imu',        'true') == 'true'
+    with_lidar_odom = context.launch_configurations.get('with_lidar_odom', 'false') == 'true'
+
+    # Remote SLAM mode: use dedicated yaml, ignore individual source flags
+    if remote_slam:
+        ekf_yaml = os.path.join(
+            _gpsd('yahboom_rosmaster_localization'),
+            'config', 'ekf_remote_processing.yaml')
+        print('[bringup] EKF ← ekf_remote_processing.yaml (remote SLAM mode, 15 Hz, 3 sources)')
+        return [TimerAction(
+            period=4.0,
+            actions=[Node(
+                package='robot_localization',
+                executable='ekf_node',
+                name='ekf_filter_node',
+                output='screen',
+                parameters=[ekf_yaml, {'use_sim_time': False}],
+            )]
+        )]
+
+    # EKF only makes sense with at least one source
+    ekf_needed = with_encoders or with_imu or with_lidar_odom
+    if not ekf_needed:
+        print('[bringup] WARNING: all odometry sources disabled — EKF will not start.')
+        return []
+
+    # ── Base params ────────────────────────────────────────────────────────────
+    p = {
+        'frequency':        10.0,   # 10 Hz — safe for Pi 4 with 3 sources
+        'two_d_mode':       True,
+        'publish_tf':       True,
+        'map_frame':        'map',
+        'odom_frame':       'odom',
+        'base_link_frame':  'base_footprint',
+        'world_frame':      'odom',
+    }
+
+    source_idx = 0   # odom0, odom1, ... assigned dynamically
+
+    # ── Encoder odometry ───────────────────────────────────────────────────────
+    if with_encoders:
+        k = f'odom{source_idx}'
+        p[k]                      = '/mecanum_drive_controller/odom'
+        p[f'{k}_config']          = [
+            False, False, False,
+            False, False, False,
+            True,  True,  False,
+            False, False, True,
+            False, False, False,
+        ]
+        p[f'{k}_differential']    = False
+        p[f'{k}_relative']        = True
+        source_idx += 1
+        print(f'[bringup] EKF odom{source_idx-1} ← wheel encoders')
+
+    # ── Laser odometry (rf2o) ──────────────────────────────────────────────────
+    if with_lidar_odom:
+        k = f'odom{source_idx}'
+        p[k]                      = '/odom_rf2o'
+        p[f'{k}_config']          = [
+            False, False, False,
+            False, False, False,
+            True,  True,  False,
+            False, False, True,
+            False, False, False,
+        ]
+        p[f'{k}_differential']    = False
+        p[f'{k}_relative']        = True
+        source_idx += 1
+        print(f'[bringup] EKF odom{source_idx-1} ← laser rf2o')
+
+    # ── IMU ────────────────────────────────────────────────────────────────────
+    if with_imu:
+        p['imu0']                                  = '/imu/data'
+        p['imu0_config']                           = [
+            False, False, False,
+            False, False, False,
+            False, False, False,
+            False, False, True,
+            True,  True,  False,
+        ]
+        p['imu0_differential']                     = False
+        p['imu0_relative']                         = False
+        p['imu0_remove_gravitational_acceleration'] = True
+        print('[bringup] EKF imu0  ← GY-87 IMU')
+
+    ekf_node = TimerAction(
+        period=4.0,
+        actions=[Node(
+            package='robot_localization',
+            executable='ekf_node',
+            name='ekf_filter_node',
+            output='screen',
+            parameters=[p, {'use_sim_time': False}],
+        )]
+    )
+    return [ekf_node]
+
+
+# ── Main launch description ────────────────────────────────────────────────────
 def generate_launch_description():
 
-    # ── Package paths ─────────────────────────────────────────────────────────
-    desc_pkg = FindPackageShare("yahboom_rosmaster_description").find(
-        "yahboom_rosmaster_description"
-    )
-    loc_pkg = FindPackageShare("yahboom_rosmaster_localization").find(
-        "yahboom_rosmaster_localization"
+    desc_pkg = FindPackageShare('yahboom_rosmaster_description').find(
+        'yahboom_rosmaster_description'
     )
 
     urdf_file        = os.path.join(desc_pkg, 'urdf', 'robots', 'rosmaster_x3.urdf.xacro')
     controllers_yaml = os.path.join(desc_pkg, 'config', 'rosmaster_x3', 'ros2_controllers.yaml')
-    ekf_with_imu = os.path.join(loc_pkg, "config", "ekf.yaml")
-    ekf_odom_only = os.path.join(loc_pkg, "config", "ekf_odom_only.yaml")
 
-    # ── xacro → URDF string ───────────────────────────────────────────────────
     import xacro
     robot_description_str = xacro.process_file(
         urdf_file, mappings={'use_gazebo': 'false'}
     ).toxml()
 
-    # ── Launch arguments ──────────────────────────────────────────────────────
-    serial_port_arg = DeclareLaunchArgument(
-        'serial_port',
-        default_value=find_esp32_port(),
-        description='USB serial port for the ESP32 (e.g. /dev/ttyUSB0)',
-    )
-
-    use_ekf_arg = DeclareLaunchArgument(
-        "use_ekf",
-        default_value="false",
-        description=(
-            "Run the robot_localization EKF node. "
-            "false = encoders-only mode: controller owns the odom TF directly. "
-            "true  = EKF runs; controller TF is disabled automatically. "
-            "Automatically forced true when with_imu:=true."
+    # ── Launch arguments ───────────────────────────────────────────────────────
+    args = [
+        DeclareLaunchArgument(
+            'serial_port',
+            default_value=find_esp32_port(),
+            description='USB serial port for the ESP32',
         ),
-    )
-
-    with_imu_arg = DeclareLaunchArgument(
-        "with_imu",
-        default_value="false",
-        description=(
-            "Launch GY-87 IMU publisher + Madgwick filter + IMU-fused EKF. "
-            "Implies use_ekf:=true."
+        DeclareLaunchArgument(
+            'with_encoders',
+            default_value='true',
+            description='Fuse wheel encoder odometry into EKF.',
         ),
-    )
+        DeclareLaunchArgument(
+            'with_imu',
+            default_value='true',
+            description='Enable GY-87 IMU + Madgwick filter + IMU fusion in EKF.',
+        ),
+        DeclareLaunchArgument(
+            'with_lidar_odom',
+            default_value='false',
+            description=(
+                'Fuse /odom_rf2o laser odometry into EKF. '
+                'Requires slam_unified.launch.py running separately.'
+            ),
+        ),
+        DeclareLaunchArgument(
+            'use_sim_time',
+            default_value='false',
+            description='Always false for real hardware.',
+        ),
+    ]
 
-    use_sim_time_arg = DeclareLaunchArgument(
-        'use_sim_time',
-        default_value='false',
-        description='Always false for real hardware.',
-    )
+    with_imu        = LaunchConfiguration('with_imu')
+    with_encoders   = LaunchConfiguration('with_encoders')
 
-    serial_port  = LaunchConfiguration('serial_port')
-    use_ekf = LaunchConfiguration("use_ekf")
-    with_imu     = LaunchConfiguration('with_imu')
-    use_sim_time = LaunchConfiguration('use_sim_time')
+    # EKF is needed whenever any source is enabled
+    ekf_enabled = PythonExpression([
+        "'true' if ('true' in '", with_encoders, "' or "
+        "'true' in '", with_imu, "' or "
+        "'true' in '", LaunchConfiguration('with_lidar_odom'), "') else 'false'"
+    ])
 
-    # True when either use_ekf:=true OR with_imu:=true
-    ekf_enabled = PythonExpression(
-        [
-            "'true' if ('true' in '",
-            use_ekf,
-            "' or 'true' in '",
-            with_imu,
-            "') else 'false'",
-        ]
-    )
-
-    # ── 1. Robot state publisher ───────────────────────────────────────────────
+    # ── Nodes ──────────────────────────────────────────────────────────────────
     robot_state_publisher = Node(
         package='robot_state_publisher',
         executable='robot_state_publisher',
@@ -164,117 +222,54 @@ def generate_launch_description():
         }],
     )
 
-    # ── 2. ros2_control node — two variants, mutually exclusive ───────────────
-    #
-    #   The override dict uses proper ros__parameters nesting so it
-    #   serialises correctly to a temp YAML file at launch time.
-    #   It is appended after controllers_yaml so it always wins.
-    #
-    #   EKF disabled → enable_odom_tf: true   controller owns odom→base_footprint TF
-    #   EKF enabled  → enable_odom_tf: false  EKF owns the TF; avoids TF conflicts
-
     _control_base_params = [
-        {"robot_description": robot_description_str},
+        {'robot_description': robot_description_str},
         controllers_yaml,
-        {"use_sim_time": False},
+        {'use_sim_time': False},
     ]
 
-    ros2_control_node_no_ekf = Node(
-        package="controller_manager",
-        executable="ros2_control_node",
-        name="controller_manager",
-        output="screen",
-        parameters=_control_base_params
-        + [
-            {"mecanum_drive_controller": {"ros__parameters": {"enable_odom_tf": True}}},
+    # EKF off → controller owns odom TF
+    ros2_control_no_ekf = Node(
+        package='controller_manager',
+        executable='ros2_control_node',
+        name='controller_manager',
+        output='screen',
+        parameters=_control_base_params + [
+            {'mecanum_drive_controller': {'ros__parameters': {'enable_odom_tf': True}}},
         ],
-        remappings=[("/mecanum_drive_controller/tf_odometry", "/tf")],  # ADD THIS
+        remappings=[('/mecanum_drive_controller/tf_odometry', '/tf')],
         condition=UnlessCondition(ekf_enabled),
     )
 
-    ros2_control_node_with_ekf = Node(
-        package="controller_manager",
-        executable="ros2_control_node",
-        name="controller_manager",
-        output="screen",
-        parameters=_control_base_params
-        + [
-            {
-                "mecanum_drive_controller": {
-                    "ros__parameters": {"enable_odom_tf": False}
-                }
-            },
+    # EKF on → EKF owns odom TF
+    ros2_control_with_ekf = Node(
+        package='controller_manager',
+        executable='ros2_control_node',
+        name='controller_manager',
+        output='screen',
+        parameters=_control_base_params + [
+            {'mecanum_drive_controller': {'ros__parameters': {'enable_odom_tf': False}}},
         ],
-        remappings=[("/mecanum_drive_controller/tf_odometry", "/tf")],  # ADD THIS
+        remappings=[('/mecanum_drive_controller/tf_odometry', '/tf')],
         condition=IfCondition(ekf_enabled),
     )
 
-    # ── 3. Controller spawners (delayed 3 s) ───────────────────────────────────
-    spawn_jsb = Node(
-        package='controller_manager',
-        executable='spawner',
-        arguments=['joint_state_broadcaster', '--controller-manager', '/controller_manager'],
-        output='screen',
-    )
+    delayed_spawners = TimerAction(period=3.0, actions=[
+        Node(
+            package='controller_manager',
+            executable='spawner',
+            arguments=['joint_state_broadcaster', '--controller-manager', '/controller_manager'],
+            output='screen',
+        ),
+        Node(
+            package='controller_manager',
+            executable='spawner',
+            arguments=['mecanum_drive_controller', '--controller-manager', '/controller_manager'],
+            output='screen',
+        ),
+    ])
 
-    spawn_mdc = Node(
-        package="controller_manager",
-        executable="spawner",
-        arguments=[
-            "mecanum_drive_controller",
-            "--controller-manager",
-            "/controller_manager",
-        ],
-        output="screen",
-    )
-
-    delayed_spawners = TimerAction(period=3.0, actions=[spawn_jsb, spawn_mdc])
-
-    # ── 4. EKF — only when ekf_enabled ────────────────────────────────────────
-    #
-    #   with_imu=true  → ekf.yaml          (odom0 + imu0)
-    #   with_imu=false → ekf_odom_only.yaml (odom0 only)
-
-    ekf_imu_node = TimerAction(
-        period=4.0,
-        actions=[
-            Node(
-                package="robot_localization",
-                executable="ekf_node",
-                name="ekf_filter_node",
-                output="screen",
-                parameters=[ekf_with_imu, {"use_sim_time": False}],
-                condition=IfCondition(with_imu),
-            )
-        ],
-    )
-
-    ekf_odom_only_node = TimerAction(
-        period=4.0,
-        actions=[
-            Node(
-                package="robot_localization",
-                executable="ekf_node",
-                name="ekf_filter_node",
-                output="screen",
-                parameters=[ekf_odom_only, {"use_sim_time": False}],
-                # runs when EKF is on but IMU is not connected
-                condition=IfCondition(
-                    PythonExpression(
-                        [
-                            "'true' if ('true' in '",
-                            ekf_enabled,
-                            "' and 'true' not in '",
-                            with_imu,
-                            "') else 'false'",
-                        ]
-                    )
-                ),
-            )
-        ],
-    )
-
-    # ── 5. IMU stack — only when with_imu:=true ────────────────────────────────
+    # IMU nodes — only when with_imu:=true
     imu_node = Node(
         package='gy87_imu',
         executable='imu_publisher',
@@ -285,44 +280,29 @@ def generate_launch_description():
     )
 
     imu_filter_node = Node(
-        package="imu_filter_madgwick",
-        executable="imu_filter_madgwick_node",
-        name="madgwick_filter",
-        output="screen",
-        parameters=[
-            {
-                "use_mag": True,
-                "publish_tf": False,
-                "use_sim_time": False,
-            }
-        ],
+        package='imu_filter_madgwick',
+        executable='imu_filter_madgwick_node',
+        name='madgwick_filter',
+        output='screen',
+        parameters=[{'use_mag': True, 'publish_tf': False, 'use_sim_time': False}],
         condition=IfCondition(with_imu),
     )
 
-    # ── 6. cmd_vel relay ──────────────────────────────────────────────────────
-    cmd_vel_relay_node = Node(
+    cmd_vel_relay = Node(
         package='yahboom_rosmaster_bringup',
         executable='cmd_vel_relay.py',
         name='cmd_vel_relay',
         output='screen',
     )
 
-    # ── Launch description ─────────────────────────────────────────────────────
-    return LaunchDescription(
-        [
-            serial_port_arg,
-            use_ekf_arg,
-            with_imu_arg,
-            use_sim_time_arg,
-            robot_state_publisher,
-            # Exactly one of these two starts depending on ekf_enabled
-            ros2_control_node_no_ekf,
-            ros2_control_node_with_ekf,
-            delayed_spawners,
-            ekf_imu_node,
-            ekf_odom_only_node,
-            imu_node,
-            imu_filter_node,
-            cmd_vel_relay_node,
-        ]
-    )
+    return LaunchDescription([
+        *args,
+        robot_state_publisher,
+        ros2_control_no_ekf,
+        ros2_control_with_ekf,
+        delayed_spawners,
+        imu_node,
+        imu_filter_node,
+        cmd_vel_relay,
+        OpaqueFunction(function=build_ekf_node),  # EKF built dynamically
+    ])
