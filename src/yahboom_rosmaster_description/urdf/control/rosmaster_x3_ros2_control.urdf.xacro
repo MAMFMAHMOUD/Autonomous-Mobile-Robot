@@ -1,7 +1,21 @@
 <?xml version="1.0" ?>
 <robot xmlns:xacro="http://wiki.ros.org/xacro">
 
-    <xacro:macro name="yahboom_rosmaster_ros2_control" params="prefix use_gazebo">
+    <xacro:macro name="yahboom_rosmaster_ros2_control"
+             params="prefix
+                     use_gazebo
+                     serial_port:='/dev/ttyUSB0'
+                     baud_rate:='115200'
+                     counts_per_rev:='748.0'
+                     max_wheel_rad_s:='14.66'
+                     sign_front_left:='1.0'
+                     sign_back_left:='1.0'
+                     sign_front_right:='1.0'
+                     sign_back_right:='1.0'
+                     enc_sign_front_left:='1.0'
+                     enc_sign_back_left:='1.0'
+                     enc_sign_front_right:='1.0'
+                     enc_sign_back_right:='1.0'">
         <ros2_control name="RobotSystem" type="system">
             <hardware>
 
@@ -10,11 +24,23 @@
                 </xacro:if>
 
                <xacro:unless value="${use_gazebo}">
+
                     <plugin>esp32_hardware_interface/ESP32HardwareInterface</plugin>
-                    <param name="serial_port">/dev/ttyUSB0</param>
-                    <param name="baud_rate">115200</param>
-                    <param name="counts_per_rev">748</param>
-                    <param name="max_wheel_rad_s">14.66</param>
+                    <param name="serial_port">${serial_port}</param>
+                    <param name="baud_rate">${baud_rate}</param>
+                    <param name="counts_per_rev">${counts_per_rev}</param>
+                    <param name="max_wheel_rad_s">${max_wheel_rad_s}</param>
+
+                    <!-- Wheel encoder signs: set -1.0 if that wheel's encoder reads inverted -->
+                    <param name="sign_front_left">${sign_front_left}</param>
+                    <param name="sign_back_left">${sign_back_left}</param>
+                    <param name="sign_front_right">${sign_front_right}</param>
+                    <param name="sign_back_right">${sign_back_right}</param>
+        <param name="enc_sign_front_left">${enc_sign_front_left}</param>
+        <param name="enc_sign_back_left">${enc_sign_back_left}</param>
+        <param name="enc_sign_front_right">${enc_sign_front_right}</param>
+        <param name="enc_sign_back_right">${enc_sign_back_right}</param>
+
                 </xacro:unless>
                 
             </hardware>

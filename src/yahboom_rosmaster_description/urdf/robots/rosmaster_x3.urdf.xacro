@@ -15,6 +15,9 @@
 
     <xacro:rosmaster_x3_base prefix="$(arg prefix)"/>
 
+
+
+
     <xacro:mecanum_wheel
       prefix="$(arg prefix)"
       side="front_left"
@@ -75,7 +78,13 @@
     <xacro:include filename="$(find yahboom_rosmaster_description)/urdf/control/rosmaster_x3_ros2_control.urdf.xacro" />
     <xacro:yahboom_rosmaster_ros2_control
       prefix="$(arg prefix)"
-      use_gazebo="$(arg use_gazebo)"/>
+      use_gazebo="$(arg use_gazebo)"
+      sign_front_left="1.0"
+      enc_sign_front_left="1.0"
+      sign_back_left="1.0"
+      enc_sign_back_left="-1.0"
+      sign_front_right="1.0"
+      sign_back_right="1.0"/>
 
 
 </robot>
