@@ -13,6 +13,7 @@ find_package(ament_cmake REQUIRED)
 
 install(PROGRAMS
   scripts/cmd_vel_relay.py
+  scripts/odom_visualizer.py
   DESTINATION lib/${PROJECT_NAME}
 )
 
@@ -22,6 +23,8 @@ install (
   DESTINATION share/${PROJECT_NAME}
 )
 
+
+install(DIRECTORY rviz DESTINATION share/${PROJECT_NAME})
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
