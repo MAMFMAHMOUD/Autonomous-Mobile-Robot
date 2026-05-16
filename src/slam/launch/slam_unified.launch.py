@@ -23,12 +23,13 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, TimerAction
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from launch.actions import ExecuteProcess, TimerAction
 
 
 def generate_launch_description():
 
     slam_pkg_path = get_package_share_directory('slam')
-    slam_config   = os.path.join(slam_pkg_path, 'config', 'my_slam_params1.yaml')
+    slam_config   = os.path.join(slam_pkg_path, 'config', 'slam_params.yaml')
 
     # ── Launch arguments ──────────────────────────────────────────────────────
     lidar_port_arg = DeclareLaunchArgument(
@@ -49,7 +50,7 @@ def generate_launch_description():
             'channel_type':     'serial',
             'serial_port':      lidar_port,
             'serial_baudrate':  115200,
-            'frame_id':         'laser',
+            'frame_id':         'laser_frame',
             'inverted':         False,
             'angle_compensate': True,
             'scan_mode':        'Sensitivity',
@@ -101,9 +102,29 @@ def generate_launch_description():
         ],
     )
 
+    # Configure slam_toolbox after it has had time to start
+    configure_slam = TimerAction(
+        period=6.0,   # wait 6s: sllidar(0s) + rf2o(1s delay) + slam_toolbox(2s delay) + margin
+        actions=[ExecuteProcess(
+            cmd=['ros2', 'lifecycle', 'set', '/slam_toolbox', 'configure'],
+            output='screen'
+        )]
+    )
+
+    # Activate slam_toolbox 3 seconds after configure
+    activate_slam = TimerAction(
+        period=9.0,
+        actions=[ExecuteProcess(
+            cmd=['ros2', 'lifecycle', 'set', '/slam_toolbox', 'activate'],
+            output='screen'
+        )]
+    )
+
     return LaunchDescription([
         lidar_port_arg,
         lidar_node,
         rf2o_node,
         slam_toolbox,
+        configure_slam,
+        activate_slam,
     ])

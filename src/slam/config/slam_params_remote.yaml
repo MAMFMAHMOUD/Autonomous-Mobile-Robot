@@ -1,0 +1,48 @@
+slam_toolbox:
+  ros__parameters:
+    # ===== Frames =====
+    odom_frame:  odom
+    map_frame:   map
+    base_frame:  base_footprint
+    scan_topic:  /scan
+    mode:        mapping
+
+    # ===== Lifecycle =====
+    use_lifecycle_manager: false
+
+    # ===== Solver — full quality on laptop CPU =====
+    solver_plugin:          solver_plugins::CeresSolver
+    ceres_linear_solver:    SPARSE_NORMAL_CHOLESKY
+    ceres_preconditioner:   SCHUR_JACOBI
+    ceres_trust_strategy:   LEVENBERG_MARQUARDT
+    ceres_dogleg_type:      TRADITIONAL_DOGLEG
+    ceres_loss_function:    None
+
+    # ===== Publishing rates — fast, laptop can keep up =====
+    publish_period:           0.02    # 50 Hz map→odom TF
+    transform_publish_period: 0.02
+    map_update_interval:      0.3     # was 1.0 — 3× faster map refresh
+    transform_timeout:        0.5     # tighter: WiFi RTT ~5ms, plenty of margin
+    tf_buffer_duration:       30.0
+
+    # ===== Sensor limits (RPLiDAR A1) =====
+    max_laser_range:  5.0
+    min_laser_range:  0.15
+    resolution:       0.02            # was 0.03 — finer grid on laptop
+    throttle_scans:   1               # process every scan
+
+    # ===== Scan Matching — tighter triggers, more scans processed =====
+    minimum_travel_distance:  0.005   # was 0.01
+    minimum_travel_heading:   0.005   # was 0.01
+    use_scan_matching:        true
+    use_scan_barycenter:      true
+    scan_buffer_size:         300     # was 100
+    scan_buffer_maximum_scan_distance: 10.0
+
+    # ===== Loop Closure — more aggressive on laptop =====
+    do_loop_closing:                  true
+    loop_search_maximum_distance:     8.0   # was 5.0
+    loop_match_minimum_chain_size:    8
+    loop_match_maximum_variance_coeff: 0.4
+
+    map_subscribe_transient_local: true
