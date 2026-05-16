@@ -29,7 +29,7 @@ install(TARGETS
 )
 
 install (
-  DIRECTORY config maps rviz
+  DIRECTORY config launch maps rviz
   DESTINATION share/${PROJECT_NAME}
 )
 
