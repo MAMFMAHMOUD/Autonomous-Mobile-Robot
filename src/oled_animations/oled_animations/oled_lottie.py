@@ -24,7 +24,9 @@ from rlottie_python import LottieAnimation
 # ── OLED ──────────────────────────────────────────────────────────────────────
 try:
     from luma.core.interface.serial import i2c
-    from luma.oled.device import ssd1306
+    from luma.oled.device import ssd1306, sh1106
+
+    _DRIVERS = {"ssd1306": ssd1306, "sh1106": sh1106}
 
     _serial = i2c(port=1, address=0x3C)
     device = ssd1306(_serial)
@@ -38,6 +40,29 @@ except Exception as _e:
     )
     OLED_OK = False
     W, H = 128, 64
+    _DRIVERS = {}
+
+
+def init_device(driver: str = "ssd1306", port: int = 1, address: int = 0x3C) -> None:
+    """
+    Reinitialise the module-level luma device.
+    Call from oled_node after bootstrap() so the Lottie renderer uses
+    the same driver (ssd1306 / sh1106) as the node's own device.
+    """
+    global device, W, H, OLED_OK
+    if not _DRIVERS:
+        return  # import failed earlier — stay in dry-run
+    try:
+        from luma.core.interface.serial import i2c as _luma_i2c
+        drv_cls = _DRIVERS.get(driver, ssd1306)
+        _ser    = _luma_i2c(port=port, address=address)
+        device  = drv_cls(_ser)
+        W, H    = device.width, device.height
+        OLED_OK = True
+    except Exception as exc:
+        import sys
+        print(f"[oled_lottie] init_device failed: {exc}", file=sys.stderr)
+        OLED_OK = False
 
 
 # ─────────────────────────────────────────────────────────────────────────────

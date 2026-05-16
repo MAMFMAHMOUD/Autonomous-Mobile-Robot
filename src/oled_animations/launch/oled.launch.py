@@ -31,6 +31,11 @@ def generate_launch_description():
         default_value="0.0",
         description="Override FPS (0 = use animation native FPS)",
     )
+    driver_arg = DeclareLaunchArgument(
+        "oled_driver",
+        default_value="ssd1306",
+        description="OLED controller: 'ssd1306' (0.96\") or 'sh1106' (1.3\")",
+    )
 
     oled_node = Node(
         package="oled_animations",
@@ -39,10 +44,11 @@ def generate_launch_description():
         output="screen",
         parameters=[
             {
-                "icons_dir": LaunchConfiguration("icons_dir"),
-                "threshold": LaunchConfiguration("threshold"),
-                "size": LaunchConfiguration("size"),
-                "default_fps": LaunchConfiguration("default_fps"),
+                "icons_dir":    LaunchConfiguration("icons_dir"),
+                "threshold":    LaunchConfiguration("threshold"),
+                "size":         LaunchConfiguration("size"),
+                "default_fps":  LaunchConfiguration("default_fps"),
+                "oled_driver":  LaunchConfiguration("oled_driver"),
             }
         ],
     )
@@ -53,6 +59,7 @@ def generate_launch_description():
             threshold_arg,
             size_arg,
             fps_arg,
+            driver_arg,
             oled_node,
         ]
     )
